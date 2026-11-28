@@ -683,7 +683,14 @@ function title(n){return n.question||n.title||n.label||n.id||'Untitled node'}
 // Resolve compact passage references against the source's existing catalog.
 function resolveResearchLocators(data){
  const index=new Map(),schemes=new Map();
- for(const book of data.book_landscaplets||[]){
+ const books=(data.book_landscaplets||[]).map(book=>{
+  if(!book.locator_status)return book;
+  const out={...book};
+  for(const key of ['sections','subsections','appendices'])if(Array.isArray(book[key]))
+   out[key]=book[key].map(row=>row.locator_status==null?{...row,locator_status:book.locator_status}:row);
+  return out;
+ });
+ for(const book of books){
   schemes.set(book.source_id,book.page_scheme);
   for(const row of [...(book.sections||[]),...(book.subsections||[]),...(book.appendices||[])]){
    if(row.ref==null)continue;
@@ -703,7 +710,7 @@ function resolveResearchLocators(data){
   return out;
  }
  function records(rows){return Array.isArray(rows)?rows.map(n=>Array.isArray(n.references)?{...n,references:n.references.map(resolve)}:n):rows}
- return {...data,nodes:records(data.nodes)};
+ return {...data,...(data.book_landscaplets?{book_landscaplets:books}:{}),nodes:records(data.nodes)};
 }
 // One canonical record list. The browser index is a derived projection, not stored questions.
 function normalizeResearch(data){
