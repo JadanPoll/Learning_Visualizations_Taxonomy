@@ -705,7 +705,10 @@ function resolveResearchLocators(data){
   const row=index.get(ref.source_id+'|'+ref.ref);if(!row)return ref;
   const out={...ref};
   if(out.section==null&&out.title==null&&row.title)out.section='§'+row.ref+' · '+row.title;
-  if(out.pages==null&&out.printed_page_start==null&&out.start==null&&row.printed_page_start!=null)out.printed_page_start=row.printed_page_start;
+  if(out.pages==null&&out.printed_page_start==null&&out.start==null&&row.printed_page_start!=null){
+   if(row.end!=null)out.pages={kind:'printed',start:row.printed_page_start,end:row.end};
+   else out.printed_page_start=row.printed_page_start;
+  }
   if(out.page_scheme==null&&out.page_numbering==null&&!out.pages?.kind&&out.printed_page_start!=null)out.page_scheme=schemes.get(ref.source_id)||sources.get(ref.source_id)?.page_scheme;
   return out;
  }
