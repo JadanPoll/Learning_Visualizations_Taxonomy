@@ -690,7 +690,7 @@ function resolveResearchLocators(data){
    out[key]=book[key].map(row=>row.locator_status==null?{...row,locator_status:book.locator_status}:row);
   return out;
  });
- for(const book of books){
+ for(const book of [...books,...(data.sources||[]).filter(s=>Array.isArray(s.sections)).map(s=>({source_id:s.id,page_scheme:s.page_scheme,sections:s.sections}))]){
   schemes.set(book.source_id,book.page_scheme);
   for(const row of [...(book.sections||[]),...(book.subsections||[]),...(book.appendices||[])]){
    if(row.ref==null)continue;
@@ -713,15 +713,18 @@ function resolveResearchLocators(data){
  return {...data,...(data.book_landscaplets?{book_landscaplets:books}:{}),nodes:records(data.nodes)};
 }
 // One canonical record list. The browser index is a derived projection, not stored questions.
-function normalizeResearch(data){
+function normalizeResearch(data,ordinaryBook=false){
  if(!data)return data;
  data=resolveResearchLocators(data);
  const records=Array.isArray(data.nodes)?data.nodes:[];
- const entries=records.filter(n=>n.entry===true);
+ const legacy=records.some(n=>n.entry===true)||!!data.curiosity_atlas;
+ const isEntry=n=>legacy?n.entry===true:n.entry!==false&&typeof n.question==='string';
+ if(!legacy&&!ordinaryBook)return data;
+ const entries=records.filter(isEntry);
  if(!entries.length)return data;
  if(data.curiosity_atlas?.entries?.length)throw Error('Question records must have one owner');
- return {...data,nodes:records.filter(n=>n.entry!==true),
-  curiosity_atlas:{...data.curiosity_atlas,entries}};
+ return {...data,nodes:records.filter(n=>!isEntry(n)),
+  curiosity_atlas:{...data.curiosity_atlas,redirects:{...data.redirects,...data.curiosity_atlas?.redirects},entries}};
 }
 // Legacy inputs are accepted at the edge; authored records use references.
 function recordReferences(n){
@@ -902,7 +905,7 @@ async function linkCanonicalCases(r,data,path){
 async function readResearchCorpus(r,path){
  const data=await readRepoFile(r,path);
  const includes=data.include_files;
- if(!includes)return linkCanonicalCases(r,normalizeResearch(data),path);
+ if(!includes)return linkCanonicalCases(r,normalizeResearch(data,/^Investigations\/[^/]+\/investigation\.json$/.test(path)),path);
  if(!Array.isArray(includes)||includes.length>12||includes.some(p=>typeof p!=='string'||!p.endsWith('.json')||p.startsWith('/')||p.split('/').includes('..')))
   throw Error('Invalid research include_files at '+path);
  const base=path.includes('/')?path.slice(0,path.lastIndexOf('/')+1):'';
@@ -1639,7 +1642,7 @@ function researchEntryProjection(data,selection,r,view){
  if(selection.kind==='question'){
   const atlas=data.curiosity_atlas;
   const canonicalId=atlas?.redirects?.[selection.id]||selection.id;
-  const entry=atlas?.entries?.find(e=>e.id===canonicalId);
+  const entry=atlas?.entries?.find(e=>e.id===canonicalId)||(data.nodes||[]).find(n=>n.id===canonicalId);
   if(!entry){
    const record=caseSurvey(view)&&(data.nodes||[]).find(n=>n.id===selection.id&&n.kind==='ai_use_case');
    if(record)return {tree:{...data,root:record.id,nodes:[{...record,parent_id:null}],edges:[],connections:[],relations:[]},title:title(record),originViewId:view.id};
@@ -1648,6 +1651,7 @@ function researchEntryProjection(data,selection,r,view){
   // Redirect old identities to the one canonical record.
   return {tree:makeCuriosityProjection(data,entry),title:entry.question,originViewId:view.id};
  }
+ if(selection.kind==='questions'&&data.curiosity_atlas?.redirects?.['set:questions'])return researchEntryProjection(data,{kind:'question',id:data.curiosity_atlas.redirects['set:questions']},r,view);
  if(selection.kind==='questions'||(selection.kind==='set'&&selection.id==='fieldwork')){
   const fieldwork=selection.kind==='set',records=fieldwork?'fieldwork_nodes':'question_nodes';
   if(!data[records]?.length)throw Error('No '+records+' in this collection');
