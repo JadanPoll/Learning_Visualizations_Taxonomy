@@ -680,74 +680,9 @@ function setStatus(s,error=false){
 function safeHref(u){try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:null}catch{return null}}
 function link(href,label){const e=el('a','',label),u=safeHref(href);if(u){e.href=u;e.target='_blank';e.rel='noopener noreferrer'}else e.textContent=label;return e}
 function title(n){return n.question||n.title||n.label||n.id||'Untitled node'}
-// Convert historical routing records into ordinary questions. This is an input
-// compatibility adapter, not an authoring contract or a separate reader mode.
-function flattenQuestionStructures(data){
- if(!data?.curiosity_atlas||(!data.navigation_bridges?.length&&!data.landscape_views?.length))return data;
- const d=JSON.parse(JSON.stringify(data)),atlas=d.curiosity_atlas;
- const records=d.nodes||[],entries=[...records.filter(n=>n.entry===true),...(atlas.entries||[]).map(n=>({...n,entry:true}))];
- const byId=new Map(records.map(n=>[n.id,n]));for(const e of entries)byId.set(e.id,e);
- const redirects={...atlas.redirects},bridges=new Map((d.navigation_bridges||[]).map(b=>[b.id,b]));
- const variants=new Map(),newQuestions=[],used=new Set();
- const unique=a=>[...new Set(a.filter(Boolean))];
- function choiceNode(b,c,i,targets,cases){
-  const key=JSON.stringify([b.id,i,targets,cases]);
-  if(variants.has(key))return variants.get(key);
-  let id=d.id+':'+b.id+':'+i;for(let j=2;byId.has(id);j++)id=d.id+':'+b.id+':'+i+':'+j;
-  const question=c.distinguishing_question||c.technical_title||c.label||b.question;
-  const context=unique([c.label,c.technical_title,b.question]).filter(t=>t!==question).join(' · ');
-  const node={id,question,...(context?{context}:{}),...(c.why?{answer:[c.why]}:{}),
-   target_ids:unique([...targets,...cases]),term_ids:unique(c.term_ids||[]),
-   references:[...(c.references||[]),...(c.section_targets||[])],
-   source_ids:unique(c.candidate_source_ids||[])};
-  for(const k of Object.keys(c))if(!['label','technical_title','distinguishing_question','why','targets','case_ids','term_ids','references','section_targets','candidate_source_ids'].includes(k))node[k]=c[k];
-  for(const k of ['target_ids','term_ids','references','source_ids'])if(!node[k].length)delete node[k];
-  byId.set(id,node);variants.set(key,id);return id;
- }
- for(const e of entries){
-  const targets=e.target_ids||[],specified=targets.length?new Set(targets):null,links=[],covered=new Set();
-  for(const bid of e.bridge_ids||[]){
-   const b=bridges.get(bid);if(!b)throw Error('Missing bridge '+bid);
-   used.add(bid);
-   for(const [i,c] of (b.choices||[]).entries()){
-    const ts=specified?(c.targets||[]).filter(t=>specified.has(t)):(c.targets||[]),cs=specified?[]:(c.case_ids||[]);
-    if(specified&&!ts.length)continue;
-    const id=choiceNode(b,c,i,ts,cs);links.push(id);ts.forEach(t=>covered.add(t));redirects[e.id+':'+bid+':'+i]=id;
-   }
-  }
-  if(e.bridge_ids?.length)e.target_ids=unique([...links,...targets.filter(t=>!covered.has(t))]);
-  delete e.bridge_ids;
- }
- // Preserve even unused choices, rather than deleting source-bearing knowledge.
- for(const b of bridges.values())for(const [i,c] of (b.choices||[]).entries())if(![...variants.keys()].some(k=>{const v=JSON.parse(k);return v[0]===b.id&&v[1]===i;}))choiceNode(b,c,i,c.targets||[],c.case_ids||[]);
- const scopeRoots=new Map();for(const l of d.landscape_views||[])scopeRoots.set(l.root_id,(scopeRoots.get(l.root_id)||0)+1);
- const reaches=(id,targets,seen=new Set())=>{if(targets.has(id))return true;if(seen.has(id))return false;seen.add(id);return (byId.get(id)?.target_ids||[]).some(t=>reaches(t,targets,seen));};
- for(const l of d.landscape_views||[]){
-  const root=byId.get(l.root_id),reuse=scopeRoots.get(l.root_id)===1&&root&&root.question===l.title&&l.root_id!==d.root;
-  const id=reuse?root.id:d.id+':question:'+l.id;
-  if(!reuse&&byId.has(id))throw Error('Question identity collision '+id);
-  const technical=(l.node_ids||[]).filter(x=>x!==l.root_id);
-  const ts=new Set(technical);
-  const members=l.entry_ids||entries.filter(e=>(l.family_ids||[]).includes(e.family_id)&&(!ts.size||reaches(e.id,ts))).map(e=>e.id);
-  const q={...(reuse?root:{}),id,entry:true,question:l.title,
-   ...(l.rationale?{context:l.rationale}:{}),
-   target_ids:unique([...(reuse?root.target_ids||[]:[]),...members,...technical]).filter(t=>t!==id),
-   term_ids:unique([...(reuse?root.term_ids||[]:[]),...(l.term_ids||[])])};
-  if(l.short_label&&l.short_label!==l.title)q.aliases=unique([...(q.aliases||[]),l.short_label]);
-  if(l.family_ids?.length===1)q.family_id=l.family_ids[0];
-  if(l.factor_ids?.length)q.factor_ids=l.factor_ids;
-  if(!q.term_ids.length)delete q.term_ids;if(!q.target_ids.length)delete q.target_ids;
-  byId.set(id,q);newQuestions.push(q);redirects['set:'+l.id]=id;
- }
- d.nodes=[...newQuestions,...[...byId.values()].filter(n=>!newQuestions.some(q=>q.id===n.id))];
- delete atlas.entries;atlas.redirects=redirects;
- delete d.navigation_bridges;delete d.landscape_views;
- return d;
-}
 // One canonical record list. The browser index is a derived projection, not stored questions.
 function normalizeResearch(data){
  if(!data)return data;
- data=flattenQuestionStructures(data);
  const records=Array.isArray(data.nodes)?data.nodes:[];
  const entries=records.filter(n=>n.entry===true);
  if(!entries.length)return data;
@@ -1196,8 +1131,7 @@ function normalizeManifest(manifest){
 }
 function viewList(manifest,paths){if(manifest.mapping_version!=='0.1'||!Array.isArray(manifest.views))throw Error('Unsupported mapping manifest');const views=[];for(const template of manifest.views){if(template.file){views.push(template);continue}if(template.glob){for(const file of paths.filter(p=>globMatch(template.glob,p)&&!(template.exclude||[]).some(ex=>globMatch(ex,p)))){const name=simpleLabel(/(?:\/domain|\/axioms)\.json$/.test(file)?file.split('/').slice(-2,-1)[0]:file);views.push({...template,id:template.id+':'+(manifest.legacy_files?.[file]||file),title:template.title+' · '+name,file})}}}return views.map(v=>({...v,reader_file:manifest.legacy_files?.[v.file]||v.file,node_identity_paths:manifest.node_identity_paths||{},aliases:Object.entries(manifest.record_aliases||{}).filter(([from,to])=>to===v.file).map(([from])=>from)}))}
 
-/* The entry layer is purposely ordinary language. A selected entry generates a
-   temporary technical hierarchy from canonical studies and sourced bridges. */
+/* A selected question renders ordinary linked records as an expandable outline. */
 function makeCuriosityProjection(data,entry){
  const catalogue=data.curiosity_atlas||{};
  const canonical=new Map([...(data.nodes||[]),...(catalogue.entries||[])].map(n=>[n.id,n])),nodes=[],edges=[];
@@ -1209,7 +1143,7 @@ function makeCuriosityProjection(data,entry){
   references:entry?recordReferences(entry):[],
   status:entry?.status||'navigation_question',term_ids:entry?.term_ids||[]});
  const used=new Set([rootId]),caseNodes=new Map((data.fieldwork_nodes||[]).map(n=>[n.id,n]));
- // A direct relationship is sufficient. Bridges are optional choices, never required plumbing.
+ // All relationships are ordinary record links.
  function attachStudy(studyId,parentId,why){
   const existing=canonical.get(studyId)||caseNodes.get(studyId);
   if(!existing)throw Error('Unresolved technical case '+studyId);
@@ -1665,8 +1599,7 @@ function showCuriosityIndex(open){
  }else if(state.tree){$('collection-title').textContent=state.tree.title||state.currentSource?.title||'Explore';state.detailOpen=true;renderDetail();}
 }
 
-/* A question, a set, or an old URL is a projection over one canonical
-   research file. Stable technical, question and fieldwork identities are retained. */
+/* A question is a projection over canonical records. Old URLs redirect to their migrated questions. */
 function researchEntryProjection(data,selection,r,view){
  if(!selection)return {tree:makeCuriosityProjection(data,null),title:view.title,originViewId:view.id};
  if(selection.kind==='set'&&data.curiosity_atlas?.redirects?.['set:'+selection.id])return researchEntryProjection(data,{kind:'question',id:data.curiosity_atlas.redirects['set:'+selection.id]},r,view);
@@ -1855,6 +1788,8 @@ function legacyResearchView(id){
  if(LEGACY_RESEARCH_VIEWS[id])return LEGACY_RESEARCH_VIEWS[id];
  if(id?.startsWith('manufacturing-')&&id!=='manufacturing-curiosities')
   return {view:'manufacturing-curiosities',kind:'set',id:id==='manufacturing-investigation'?'all':id.slice('manufacturing-'.length)};
+ const candidate=(state.views||[]).filter(v=>v.projection?.shape==='curiosities'&&id?.startsWith(v.id+'-')).sort((a,b)=>b.id.length-a.id.length)[0];
+ if(candidate){const suffix=id.slice(candidate.id.length+1);return {view:candidate.id,kind:'set',id:suffix==='investigation'?'all':suffix};}
  return null;
 }
 async function loadMapped(r,view){
@@ -3307,7 +3242,12 @@ function legacyReaderKeys(id){
  const o=state.currentSource;
  if(o?.type!=='github')return [];
  const keys=[];
- for(const [prior,current] of Object.entries(state.curiosityData?.curiosity_atlas?.redirects||{}))if(current===id)keys.push(readerKey(o,prior));
+ const redirects=state.curiosityData?.curiosity_atlas?.redirects||{};
+ for(const [prior,current] of Object.entries(redirects)){
+  if(current===id&&!prior.startsWith('set:'))keys.push(readerKey(o,prior));
+  if(prior.startsWith('set:')&&state.activeView){const prefix=state.activeView.shared_reader_id==='manufacturing'?'manufacturing':state.activeView.id;
+   keys.push(readerKey({...o,view_id:prefix+'-'+prior.slice(4)},id));}
+ }
  function candidate(file,view_id){keys.push(readerKey({...o,file,view_id},id))}
  if(o.file==='Investigations/operating-systems/investigation.json'){
   if(id.startsWith('OS-Q')||id==='OS-00'){
