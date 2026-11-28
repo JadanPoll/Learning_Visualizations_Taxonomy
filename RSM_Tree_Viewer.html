@@ -1173,7 +1173,7 @@ function makeCuriosityProjection(data,entry){
  const canonical=new Map([...(data.nodes||[]),...(catalogue.entries||[])].map(n=>[n.id,n])),nodes=[],edges=[];
  const rootId=entry?.id||(data.id||'research').toUpperCase()+'-CURI-HOME';
  nodes.push({...entry,id:rootId,parent_id:null,kind:entry?.kind||(entry?'curiosity_entry':'curiosity_home'),
-  question:entry?.question||'Explore research questions',why:entry?.why||entry?.context||((entry?.answer?.length||entry?.worked_solution?.length)?undefined:catalogue.purpose||'Start from an everyday question.'),
+  question:entry?title(entry):'Explore research questions',why:entry?.why||entry?.context||((entry?.answer?.length||entry?.worked_solution?.length)?undefined:catalogue.purpose||'Start from an everyday question.'),
   question_type:entry?.question_type,task_scope:entry?.task_scope,success_criterion:entry?.success_criterion,
   answer:entry?.answer,worked_solution:entry?.worked_solution,htmlet:entry?.htmlet,
   references:entry?recordReferences(entry):[],
@@ -1197,7 +1197,7 @@ function makeCuriosityProjection(data,entry){
   }
   for(const rel of data.relations||[])if(used.has(rel.from)&&used.has(rel.to)&&rel.from!==rel.to)edges.push({...rel,type:rel.type||rel.relationship||'related'});
  }
- return {...data,id:'curiosity:'+rootId,title:entry?'Investigating · '+entry.question:(data.title||'Research')+' · Explore questions',
+ return {...data,id:'curiosity:'+rootId,title:entry?'Investigating · '+title(entry):(data.title||'Research')+' · Explore questions',
   root:rootId,kind:'curiosity_projection',nodes,canonical_nodes:[...(data.nodes||[]),...(catalogue.entries||[]),...(data.fieldwork_nodes||[])],
   landscape_lens:null,curiosity_entry:entry||null,connections:edges,edges};
 }
@@ -1649,7 +1649,7 @@ function researchEntryProjection(data,selection,r,view){
    throw Error('Unknown curiosity question '+selection.id);
   }
   // Redirect old identities to the one canonical record.
-  return {tree:makeCuriosityProjection(data,entry),title:entry.question,originViewId:view.id};
+  return {tree:makeCuriosityProjection(data,entry),title:title(entry),originViewId:view.id};
  }
  if(selection.kind==='questions'&&data.curiosity_atlas?.redirects?.['set:questions'])return researchEntryProjection(data,{kind:'question',id:data.curiosity_atlas.redirects['set:questions']},r,view);
  if(selection.kind==='questions'||(selection.kind==='set'&&selection.id==='fieldwork')){
