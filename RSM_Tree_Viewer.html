@@ -1196,11 +1196,6 @@ function makeCuriosityProjection(data,entry){
   }
   // Preserve intentional legacy branches; directly include only targets they did not reach.
   for(const studyId of entry.target_ids||[])if(!used.has(studyId))attachStudy(studyId,rootId);
-  // Explicit child links use the same canonical records and preserve their identities.
-  for(let i=0;i<nodes.length;i++){
-   const parent=nodes[i];if(parent.id===rootId)continue;
-   for(const childId of parent.children||[])if(!used.has(childId))attachStudy(childId,parent.id);
-  }
  }
  return {...data,id:'curiosity:'+rootId,title:entry?'Investigating · '+entry.question:(data.title||'Research')+' · Explore questions',
   root:rootId,kind:'curiosity_projection',nodes,canonical_nodes:[...(data.nodes||[]),...(data.fieldwork_nodes||[])],
@@ -2036,11 +2031,11 @@ async function loadSource(raw){
   let views;
   if(manifest.views.some(v=>v.glob)){
    try{
-    if(manifest.paths_file){
-     const catalog=await readRepoFile(r,manifest.paths_file);
+    if(manifest.paths||manifest.paths_file){
+     const catalog=manifest.paths||await readRepoFile(r,manifest.paths_file);
      const paths=Array.isArray(catalog)?catalog:catalog?.paths;
      if(!Array.isArray(paths)||paths.some(p=>typeof p!=='string'||p.includes('..')||p.startsWith('/')))
-      throw Error('Invalid explicit file index at '+manifest.paths_file);
+      throw Error('Invalid explicit file index');
      views=viewList(manifest,paths);
     }else views=viewList(manifest,await discover(r));
    }catch(err){
@@ -3280,11 +3275,12 @@ function renderDetail(inlineBox=null,inlineNode=null,trail=[],article=null){
    appendReferenceFold(fold,body);
   }
  }
- if(!reading&&n.source_sections?.length){
-  const fold=el('details','details-fold');fold.append(el('summary','','Source locations · '+n.source_sections.length));
+ const directReferences=[...(n.references||[]),...(n.source_sections||[])];
+ if(!reading&&directReferences.length){
+  const fold=el('details','details-fold');fold.append(el('summary','','Source locations · '+directReferences.length));
   const body=el('div','fold-body');
   const refs=new Map((state.tree.sources||[]).map(src=>[src.id,src]));
-  for(const section of n.source_sections){
+  for(const section of directReferences){
    const entry=el('div','case-source'),src=refs.get(section.source_id);
    entry.append(src?.url?link(src.url,src.title||section.source_id):el('strong','',src?.title||section.source_id));
    entry.append(el('p','',section.section||''));
