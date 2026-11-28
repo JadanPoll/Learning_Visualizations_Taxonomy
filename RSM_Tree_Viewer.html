@@ -1144,7 +1144,12 @@ function normalizeManifest(manifest){
   if(value?.identity?.includes('view'))legacyFiles[path]=old;
   if(value?.identity?.includes('node'))nodeIdentityPaths[path]=old;
  }
- return {...manifest,record_aliases:aliases,legacy_files:legacyFiles,node_identity_paths:nodeIdentityPaths};
+ const views=(manifest.views||[]).map(view=>{
+  const book=view.file?.match(/^Investigations\/([^/]+)\/investigation\.json$/);
+  if(!book)return view;
+  return {...view,projection:view.projection||{shape:'curiosities'},shared_reader_id:view.shared_reader_id||book[1],glossary_file:view.glossary_file||'Investigations/'+book[1]+'/glossary.json'};
+ });
+ return {...manifest,views,record_aliases:aliases,legacy_files:legacyFiles,node_identity_paths:nodeIdentityPaths};
 }
 function viewList(manifest,paths){if(manifest.mapping_version!=='0.1'||!Array.isArray(manifest.views))throw Error('Unsupported mapping manifest');const views=[];for(const template of manifest.views){if(template.file){views.push(template);continue}if(template.glob){for(const file of paths.filter(p=>globMatch(template.glob,p)&&!(template.exclude||[]).some(ex=>globMatch(ex,p)))){const name=simpleLabel(/(?:\/domain|\/axioms)\.json$/.test(file)?file.split('/').slice(-2,-1)[0]:file);views.push({...template,id:template.id+':'+(manifest.legacy_files?.[file]||file),title:template.title+' · '+name,file})}}}return views.map(v=>({...v,reader_file:manifest.legacy_files?.[v.file]||v.file,node_identity_paths:manifest.node_identity_paths||{},aliases:Object.entries(manifest.record_aliases||{}).filter(([from,to])=>to===v.file).map(([from])=>from)}))}
 
