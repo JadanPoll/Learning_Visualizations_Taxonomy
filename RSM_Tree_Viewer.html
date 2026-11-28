@@ -164,7 +164,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .top{height:72px;min-height:72px}
 /* Status messages are mirrored into the activity log, not overlaid on content. */
 #status,#status.err{position:absolute!important;top:0!important;left:0!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;overflow:hidden!important;clip-path:inset(50%);pointer-events:none!important;white-space:nowrap;display:block!important}
-.journey,.journey:has(.landscape-grid){width:100%;max-width:none;height:calc(100dvh - 72px);min-height:0;margin:0;padding:0;display:flex;flex-direction:column}
+.journey{width:100%;max-width:none;height:calc(100dvh - 72px);min-height:0;margin:0;padding:0;display:flex;flex-direction:column}
 .landscape-heading{flex:0 0 auto;min-height:63px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 15px;margin:0;background:#fff;border-bottom:1px solid #e3eaf2}
 .landscape-heading h2{font-size:clamp(14px,2vw,18px);font-weight:720;line-height:1.28;margin:0;max-width:65vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .landscape-heading p{margin:2px 0 0;color:#788b9e;font-size:11px}
@@ -213,7 +213,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 }
 
 .atlas-inspector-empty[hidden]{display:none}
-/* Persistent inspection rail: opening a question cannot cover or resize the map. */
+/* Reading surface and compact fallback. */
 @media(min-width:900px){
  .explore-workspace,.explore-workspace:has(>.journey-content:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,355px);grid-template-rows:minmax(0,1fr)}
  .atlas-inspector-rail{grid-column:2;grid-row:1;min-width:0;min-height:0;position:relative;overflow:hidden;background:#fff;border-left:1px solid #dce7f0}
@@ -289,7 +289,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .case-factor-paths{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .case-factor-link{font-size:11px;padding:5px 7px;min-height:30px;color:#285d85;border:1px solid #d5e5f0;background:#f4fafe;border-radius:8px;text-align:left}
 
-/* The new goal selector must never crowd out the map heading on small screens. */
+/* Keep the reader toolbar usable on small screens. */
 .landscape-heading .atlas-heading{flex:1;min-width:0}
 .landscape-heading .atlas-heading h2{max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 @media(max-width:700px){
@@ -692,9 +692,10 @@ function normalizeResearch(data){
 }
 // Legacy inputs are accepted at the edge; authored records use references.
 function recordReferences(n){
- return [...(n.references||[]),...(n.source_sections||[]),...(n.curiosity_refs||[]),
-  ...(n.candidate_references||[]).map(r=>({...r,kind:r.kind||'candidate'})),
-  ...(n.certificate?.references||[]).map(r=>({...r,kind:r.kind||'certificate'}))];
+ const list=v=>Array.isArray(v)?v.filter(r=>r&&typeof r==='object'&&!Array.isArray(r)&&(r.source_id||r.section||r.chapter!=null||r.ref!=null||r.pages||r.offsets)):[];
+ return [...list(n.references),...list(n.source_sections),...list(n.curiosity_refs),
+  ...list(n.candidate_references).map(r=>({...r,kind:r.kind||'candidate'})),
+  ...list(n.certificate?.references).map(r=>({...r,kind:r.kind||'certificate'}))];
 }
 function nodesOf(d){if(Array.isArray(d.nodes))return d.nodes;if(d.nodes&&typeof d.nodes==='object')return Object.entries(d.nodes).map(([id,x])=>({id,...x}));return []}
 function parseGithub(s){s=s.trim();let u;try{u=new URL(s)}catch{if(/^[\w.-]+\/[\w.-]+$/.test(s))return{owner:s.split('/')[0],repo:s.split('/')[1],branch:null,path:''};throw Error('Enter a public GitHub repository or JSON URL')}
@@ -978,7 +979,7 @@ function mappedQuality(item,kind,rule,linkUrl){
   'initial_case','practical_effect','claims','first_experiment','distinct_contact',
   'big_picture_certification','reverse_engineered_virtual_lab','qualification',
   'references','source_sections','source_ids','routes','source_views','source_urls',
-  'references','sources','existing_implementations_to_investigate',
+  'sources','existing_implementations_to_investigate',
   'operations','completion_evidence','examples','relevant_devices'];
  const contentFields=meaningfulFields.filter(k=>{
   const v=original[k];return typeof v==='string'?v.trim().length>=12:
@@ -2556,7 +2557,8 @@ function kamiSourceRegistry(root){
  const textValue=v=>Array.isArray(v)?v.join('; '):typeof v==='string'||typeof v==='number'?String(v):'';
  function add(node,ref,kind){
   if(!ref)return;
-  const id=ref.source_id||'OSTEP',source=sources.get(id);
+  const id=ref.source_id||(sources.has('OSTEP')?'OSTEP':null);if(!id)return;
+  const source=sources.get(id);
   if(!books.has(id))books.set(id,{id,source,number:books.size+1,contexts:new Map()});
   const book=books.get(id);
   if(!byNode.has(node.id))byNode.set(node.id,new Set());
@@ -3518,7 +3520,7 @@ function readerJump(entry){
  const key=readerSourceKey(entry.origin);
  if(key===readerSourceKey(state.currentSource)){
   const id=canonicalRecordId(entry.node_id);
-  if(state.index.has(id)){ $('reader-dialog').hidden=true;select(id);return; }
+  if(state.index.has(id)){ $('reader-dialog').hidden=true;if(hasQuestionBook()&&!$('curiosity-index').hidden)showCuriosityIndex(false);select(id);return; }
   if(state.curiosityData?.curiosity_atlas?.entries?.some(n=>n.id===id)||state.curiosityData?.nodes?.some(n=>n.id===id)||state.curiosityData?.fieldwork_nodes?.some(n=>n.id===id)||state.curiosityData?.question_nodes?.some(n=>n.id===id)){
    $('reader-dialog').hidden=true;openResearchTarget(id);return;
   }
