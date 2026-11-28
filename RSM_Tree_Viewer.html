@@ -680,9 +680,74 @@ function setStatus(s,error=false){
 function safeHref(u){try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:null}catch{return null}}
 function link(href,label){const e=el('a','',label),u=safeHref(href);if(u){e.href=u;e.target='_blank';e.rel='noopener noreferrer'}else e.textContent=label;return e}
 function title(n){return n.question||n.title||n.label||n.id||'Untitled node'}
+// Convert historical routing records into ordinary questions. This is an input
+// compatibility adapter, not an authoring contract or a separate reader mode.
+function flattenQuestionStructures(data){
+ if(!data?.curiosity_atlas||(!data.navigation_bridges?.length&&!data.landscape_views?.length))return data;
+ const d=JSON.parse(JSON.stringify(data)),atlas=d.curiosity_atlas;
+ const records=d.nodes||[],entries=[...records.filter(n=>n.entry===true),...(atlas.entries||[]).map(n=>({...n,entry:true}))];
+ const byId=new Map(records.map(n=>[n.id,n]));for(const e of entries)byId.set(e.id,e);
+ const redirects={...atlas.redirects},bridges=new Map((d.navigation_bridges||[]).map(b=>[b.id,b]));
+ const variants=new Map(),newQuestions=[],used=new Set();
+ const unique=a=>[...new Set(a.filter(Boolean))];
+ function choiceNode(b,c,i,targets,cases){
+  const key=JSON.stringify([b.id,i,targets,cases]);
+  if(variants.has(key))return variants.get(key);
+  let id=d.id+':'+b.id+':'+i;for(let j=2;byId.has(id);j++)id=d.id+':'+b.id+':'+i+':'+j;
+  const question=c.distinguishing_question||c.technical_title||c.label||b.question;
+  const context=unique([c.label,c.technical_title,b.question]).filter(t=>t!==question).join(' · ');
+  const node={id,question,...(context?{context}:{}),...(c.why?{answer:[c.why]}:{}),
+   target_ids:unique([...targets,...cases]),term_ids:unique(c.term_ids||[]),
+   references:[...(c.references||[]),...(c.section_targets||[])],
+   source_ids:unique(c.candidate_source_ids||[])};
+  for(const k of Object.keys(c))if(!['label','technical_title','distinguishing_question','why','targets','case_ids','term_ids','references','section_targets','candidate_source_ids'].includes(k))node[k]=c[k];
+  for(const k of ['target_ids','term_ids','references','source_ids'])if(!node[k].length)delete node[k];
+  byId.set(id,node);variants.set(key,id);return id;
+ }
+ for(const e of entries){
+  const targets=e.target_ids||[],specified=targets.length?new Set(targets):null,links=[],covered=new Set();
+  for(const bid of e.bridge_ids||[]){
+   const b=bridges.get(bid);if(!b)throw Error('Missing bridge '+bid);
+   used.add(bid);
+   for(const [i,c] of (b.choices||[]).entries()){
+    const ts=specified?(c.targets||[]).filter(t=>specified.has(t)):(c.targets||[]),cs=specified?[]:(c.case_ids||[]);
+    if(specified&&!ts.length)continue;
+    const id=choiceNode(b,c,i,ts,cs);links.push(id);ts.forEach(t=>covered.add(t));redirects[e.id+':'+bid+':'+i]=id;
+   }
+  }
+  if(e.bridge_ids?.length)e.target_ids=unique([...links,...targets.filter(t=>!covered.has(t))]);
+  delete e.bridge_ids;
+ }
+ // Preserve even unused choices, rather than deleting source-bearing knowledge.
+ for(const b of bridges.values())for(const [i,c] of (b.choices||[]).entries())if(![...variants.keys()].some(k=>{const v=JSON.parse(k);return v[0]===b.id&&v[1]===i;}))choiceNode(b,c,i,c.targets||[],c.case_ids||[]);
+ const scopeRoots=new Map();for(const l of d.landscape_views||[])scopeRoots.set(l.root_id,(scopeRoots.get(l.root_id)||0)+1);
+ const reaches=(id,targets,seen=new Set())=>{if(targets.has(id))return true;if(seen.has(id))return false;seen.add(id);return (byId.get(id)?.target_ids||[]).some(t=>reaches(t,targets,seen));};
+ for(const l of d.landscape_views||[]){
+  const root=byId.get(l.root_id),reuse=scopeRoots.get(l.root_id)===1&&root&&root.question===l.title&&l.root_id!==d.root;
+  const id=reuse?root.id:d.id+':question:'+l.id;
+  if(!reuse&&byId.has(id))throw Error('Question identity collision '+id);
+  const technical=(l.node_ids||[]).filter(x=>x!==l.root_id);
+  const ts=new Set(technical);
+  const members=l.entry_ids||entries.filter(e=>(l.family_ids||[]).includes(e.family_id)&&(!ts.size||reaches(e.id,ts))).map(e=>e.id);
+  const q={...(reuse?root:{}),id,entry:true,question:l.title,
+   ...(l.rationale?{context:l.rationale}:{}),
+   target_ids:unique([...(reuse?root.target_ids||[]:[]),...members,...technical]).filter(t=>t!==id),
+   term_ids:unique([...(reuse?root.term_ids||[]:[]),...(l.term_ids||[])])};
+  if(l.short_label&&l.short_label!==l.title)q.aliases=unique([...(q.aliases||[]),l.short_label]);
+  if(l.family_ids?.length===1)q.family_id=l.family_ids[0];
+  if(l.factor_ids?.length)q.factor_ids=l.factor_ids;
+  if(!q.term_ids.length)delete q.term_ids;if(!q.target_ids.length)delete q.target_ids;
+  byId.set(id,q);newQuestions.push(q);redirects['set:'+l.id]=id;
+ }
+ d.nodes=[...newQuestions,...[...byId.values()].filter(n=>!newQuestions.some(q=>q.id===n.id))];
+ delete atlas.entries;atlas.redirects=redirects;
+ delete d.navigation_bridges;delete d.landscape_views;
+ return d;
+}
 // One canonical record list. The browser index is a derived projection, not stored questions.
 function normalizeResearch(data){
  if(!data)return data;
+ data=flattenQuestionStructures(data);
  const records=Array.isArray(data.nodes)?data.nodes:[];
  const entries=records.filter(n=>n.entry===true);
  if(!entries.length)return data;
@@ -920,44 +985,38 @@ async function readMappedCorpus(r,view){
   ...n,source_location:n.source_location||{url:repoUrl(r,view.file),pointer:'/nodes/'+i}
  }));
  const nodes=[...shared,...local],nodeIds=new Set(nodes.map(n=>n.id));
- const choicesByBridge=new Map();
- for(const bridge of atlas.navigation_bridges||[]){
-  const choices=(bridge.choices||[]).map(choice=>{
-   const targets=(choice.targets||[]).filter(id=>nodeIds.has(id)&&local.some(n=>n.id===id));
-   if(!targets.length)return null;
-   return {...choice,targets,
-    references:[...(choice.references||[]),...(choice.section_targets||[])].filter(s=>sourceIds.has(s.source_id)),section_targets:undefined,
-    candidate_source_ids:(choice.candidate_source_ids||[]).filter(id=>sourceIds.has(id))};
-  }).filter(Boolean);
-  if(choices.length)choicesByBridge.set(bridge.id,{...bridge,choices});
- }
  const entryById=new Map((atlas.curiosity_atlas.entries||[]).map(e=>[e.id,e]));
  const redirects=atlas.curiosity_atlas.redirects||{};
- if(new Set(family.question_ids).size!==family.question_ids.length)
-  throw Error('Repeated question ID in '+view.file);
  const canonicalIds=[...new Set(family.question_ids.map(id=>redirects[id]||id))];
+ const atlasNodes=new Map((atlas.nodes||[]).map(n=>[n.id,n]));
+ const scopeIds=new Set(nodeIds);
+ function localRecord(id,trail=new Set()){
+  if(scopeIds.has(id))return true;
+  if(trail.has(id)||!atlasNodes.has(id))return false;
+  const n=atlasNodes.get(id),next=new Set([...trail,id]);
+  const targets=(n.target_ids||[]).filter(t=>localRecord(t,next));
+  const references=(n.references||[]).filter(ref=>sourceIds.has(ref.source_id));
+  if(!targets.length&&!references.length)return false;
+  if(!scopeIds.has(id)){
+   nodes.push({...n,target_ids:targets,references,source_ids:(n.source_ids||[]).filter(s=>sourceIds.has(s))});
+   scopeIds.add(id);nodeIds.add(id);
+  }
+  return true;
+ }
  const entries=canonicalIds.map(id=>{
-  const entry=entryById.get(id);
-  if(!entry)throw Error('Unknown family question ID '+id);
-  const bridge_ids=(entry.bridge_ids||[]).filter(id=>choicesByBridge.has(id));
-  const target_ids=(entry.target_ids||[]).filter(id=>nodeIds.has(id));
+  const entry=entryById.get(id);if(!entry)throw Error('Unknown family question '+id);
+  const target_ids=(entry.target_ids||[]).filter(t=>localRecord(t));
   const references=(entry.references||[]).filter(ref=>sourceIds.has(ref.source_id));
-  if(!bridge_ids.length&&!target_ids.length&&!references.length&&!entry.answer?.length&&!entry.worked_solution?.length)throw Error('Family question has no local content or technical route: '+id);
-  return {...entry,bridge_ids,target_ids,references};
+  return {...entry,target_ids,references};
  });
  const familyIds=new Set(entries.map(e=>e.family_id));
  const families=(atlas.curiosity_atlas.families||[]).filter(f=>familyIds.has(f.id));
  const rootId=shared.find(n=>!n.parent_id)?.id||nodes[0]?.id;
  if(!rootId)throw Error('Family has no research nodes');
- const lens={id:'family',title:'Explore all '+(view.short_title||family.title),
-  rationale:'Browse this family’s mechanisms and book evidence together.',
-  root_id:rootId,node_ids:nodes.map(n=>n.id),
-  };
  return {...family,id:atlas.id,root:rootId,glossary_path:atlas.glossary_path,
   glossary_candidate_path:atlas.glossary_candidate_path,
   curiosity_atlas:{...atlas.curiosity_atlas,families,entries},
-  navigation_bridges:[...choicesByBridge.values()],
-  landscape_views:[lens],nodes,
+  nodes,
   relations:(atlas.relations||[]).filter(e=>nodeIds.has(e.from)&&nodeIds.has(e.to))};
 }
 function isTree(d){return d&&typeof d==='object'&&nodesOf(d).length>0}
@@ -1140,7 +1199,7 @@ function viewList(manifest,paths){if(manifest.mapping_version!=='0.1'||!Array.is
 /* The entry layer is purposely ordinary language. A selected entry generates a
    temporary technical hierarchy from canonical studies and sourced bridges. */
 function makeCuriosityProjection(data,entry){
- const catalogue=data.curiosity_atlas||{},bridges=new Map((data.navigation_bridges||[]).map(b=>[b.id,b]));
+ const catalogue=data.curiosity_atlas||{};
  const canonical=new Map([...(data.nodes||[]),...(catalogue.entries||[])].map(n=>[n.id,n])),nodes=[],edges=[];
  const rootId=entry?.id||(data.id||'research').toUpperCase()+'-CURI-HOME';
  nodes.push({...entry,id:rootId,parent_id:null,kind:entry?.kind||(entry?'curiosity_entry':'curiosity_home'),
@@ -1149,46 +1208,22 @@ function makeCuriosityProjection(data,entry){
   answer:entry?.answer,worked_solution:entry?.worked_solution,htmlet:entry?.htmlet,
   references:entry?recordReferences(entry):[],
   status:entry?.status||'navigation_question',term_ids:entry?.term_ids||[]});
- const used=new Set([rootId]),sourceIds=new Set((data.sources||[]).map(s=>s.id)),caseNodes=new Map((data.fieldwork_nodes||[]).map(n=>[n.id,n]));
+ const used=new Set([rootId]),caseNodes=new Map((data.fieldwork_nodes||[]).map(n=>[n.id,n]));
  // A direct relationship is sufficient. Bridges are optional choices, never required plumbing.
  function attachStudy(studyId,parentId,why){
   const existing=canonical.get(studyId)||caseNodes.get(studyId);
   if(!existing)throw Error('Unresolved technical case '+studyId);
   if(used.has(studyId)){if(parentId!==studyId)edges.push({from:parentId,to:studyId,type:'related_mechanism',reason:why||''});return}
-  nodes.push({...existing,parent_id:parentId});used.add(studyId);
+  nodes.push({...existing,why:existing.why||existing.context,parent_id:parentId});used.add(studyId);
   edges.push({from:parentId,to:studyId,type:'explained_by',reason:why||''});
  }
  if(entry){
-  // Optional capability targets constrain otherwise broad navigation bridges.
-  // A capability never inherits unrelated studies just because it shares a bridge.
-  const specifiedTargets=Array.isArray(entry.target_ids)&&entry.target_ids.length?new Set(entry.target_ids):null;
-  for(const bridgeId of entry.bridge_ids||[]){
-   const bridge=bridges.get(bridgeId);
-   if(!bridge)throw Error('Curiosity refers to missing navigation bridge '+bridgeId);
-   for(const [i,choice] of (bridge.choices||[]).entries()){
-    const targets=specifiedTargets?(choice.targets||[]).filter(id=>specifiedTargets.has(id)):(choice.targets||[]);
-    const cases=specifiedTargets?[]:(choice.case_ids||[]);
-    if(specifiedTargets&&!targets.length)continue;
-    const branchId=entry.id+':'+bridgeId+':'+i;
-    const sourceRefs=[...(choice.references||[]),...(choice.section_targets||[])];
-    const candidateSources=choice.candidate_source_ids||[];
-    for(const loc of sourceRefs)if(!sourceIds.has(loc.source_id))throw Error('Unresolved source '+loc.source_id);
-    const uniqueSources=[...new Set([...sourceRefs.map(x=>x.source_id),...candidateSources])].filter(id=>sourceIds.has(id));
-    nodes.push({id:branchId,parent_id:rootId,kind:'technical_branch',
-     question:specifiedTargets?'Relevant technical route: '+(choice.technical_title||choice.label):choice.technical_title||choice.label,
-     why:choice.distinguishing_question,
-     mechanism_explanation:choice.why,references:sourceRefs,curiosity_targets:targets,
-     source_ids:uniqueSources,curiosity_case_ids:cases,term_ids:choice.term_ids||[],status:'conditional_mechanism'});
-    edges.push({from:rootId,to:branchId,type:'investigate',reason:choice.distinguishing_question||''});
-    for(const studyId of [...targets,...cases])attachStudy(studyId,branchId,choice.why);
-   }
-  }
-  // Preserve intentional legacy branches; directly include only targets they did not reach.
+  // The same record owns its ordinary relationships at every level.
   for(const studyId of new Set([...(entry.target_ids||[]),...[...canonical.values()].filter(c=>c.parent_id===rootId).map(c=>c.id)]))if(!used.has(studyId))attachStudy(studyId,rootId);
   // Canonical hierarchy and direct targets also compose below the first level.
   for(let i=1;i<nodes.length;i++){
    const n=nodes[i];const children=[...(n.target_ids||[]),...[...canonical.values()].filter(c=>c.parent_id===n.id).map(c=>c.id)];
-   for(const id of new Set(children))if(!used.has(id))attachStudy(id,n.id);
+   for(const id of new Set(children))if(id!==n.id)attachStudy(id,n.id);
   }
   for(const rel of data.relations||[])if(used.has(rel.from)&&used.has(rel.to)&&rel.from!==rel.to)edges.push({...rel,type:rel.type||rel.relationship||'related'});
  }
@@ -1328,12 +1363,7 @@ function glossaryLinkedRecords(termId){
  const questions=(d.curiosity_atlas?.entries||[]).filter(x=>(x.term_ids||[]).includes(termId));
  const technical=[...(d.nodes||[]),...(d.question_nodes||[]),...(d.fieldwork_nodes||[])]
   .filter(x=>(x.term_ids||[]).includes(termId));
- // Bridge choices are themselves mapped research mechanisms, even when
- // a term is not directly attached to a question or canonical node.
- const mechanisms=(d.navigation_bridges||[]).flatMap(bridge=>
-  (bridge.choices||[]).filter(choice=>(choice.term_ids||[]).includes(termId))
-   .map(choice=>({...choice,bridge_id:bridge.id})));
- return {questions,technical,mechanisms};
+ return {questions,technical};
 }
 function openGlossaryTerm(id){
  if(!state.termById.has(id))return;
@@ -1381,33 +1411,11 @@ function renderGlossaryBrowser(){
     }
     section.append(grid);
    }
-   if(linked.mechanisms.length){
-    section.append(el('h4','','Technical routes ('+linked.mechanisms.length+')'));
-    const grid=el('div','glossary-term-list');
-    for(const route of linked.mechanisms.slice(0,12)){
-     const target=(route.targets||[]).find(id=>(state.curiosityData?.nodes||[]).some(n=>n.id===id));
-     const item=target?el('button','glossary-term-button',route.technical_title||route.label||route.bridge_id)
-                      :el('span','glossary-term-chip',route.technical_title||route.label||route.bridge_id);
-     if(target){item.type='button';item.onclick=()=>openResearchTarget(target)}
-     grid.append(item);
-    }
-    section.append(grid);
-   }
-   const related=(term.related_ids||[]).map(id=>state.termById.get(id)).filter(Boolean);
-   if(related.length){
-    section.append(el('h4','','Related concepts (not synonyms)'));
-    const grid=el('div','glossary-term-list');
-    for(const t of related){
-     const b=el('button','glossary-term-button',t.label);b.type='button';
-     b.onclick=()=>openGlossaryTerm(t.id);grid.append(b);
-    }
-    section.append(grid);
-   }
-   if(!linked.questions.length&&!linked.technical.length&&!linked.mechanisms.length)section.append(
+   if(!linked.questions.length&&!linked.technical.length)section.append(
     el('p','muted','Vocabulary discovery only: this concept has no mapped question yet.'));
    results.append(section);
    $('curiosity-match-count').textContent=linked.questions.length+
-    ' linked curiosities · '+linked.technical.length+' technical records · '+linked.mechanisms.length+' technical routes';
+    ' linked curiosities · '+linked.technical.length+' related records';
    return;
   }
   state.glossarySelected=null;
@@ -1420,8 +1428,6 @@ function renderGlossaryBrowser(){
  for(const n of [...(state.curiosityData?.curiosity_atlas?.entries||[]),...(state.curiosityData?.nodes||[]),
                   ...(state.curiosityData?.question_nodes||[]),...(state.curiosityData?.fieldwork_nodes||[])])
   for(const id of n.term_ids||[])mapped.add(id);
- for(const b of state.curiosityData?.navigation_bridges||[])
-  for(const ch of b.choices||[])for(const id of ch.term_ids||[])mapped.add(id);
  if(!hasQuestionBook())results.append(el('p','glossary-scope-hint',descriptive&&query?'Direct concept matches and vocabulary connected through relevant questions. Amber terms have no mapped investigation.':'Amber terms have no mapped question, investigation or technical route in this view.'));
  for(const term of matching){
   const category=term.category||'Other';
@@ -1429,9 +1435,8 @@ function renderGlossaryBrowser(){
   groups.get(category).push(term);
  }
  const chapterOrder=new Map((state.curiosityData?.curiosity_atlas?.families||[]).map((f,i)=>[f.label,i]));
- const chapterTitles=new Map((state.curiosityData?.landscape_views||[]).map((f,i)=>[f.title,i]));
  const groupEntries=[...groups];
- if(descriptive&&!query)groupEntries.sort((a,b)=>(chapterTitles.get(a[0])??chapterOrder.get(a[0])??999)-(chapterTitles.get(b[0])??chapterOrder.get(b[0])??999));
+ if(descriptive&&!query)groupEntries.sort((a,b)=>(chapterOrder.get(a[0])??999)-(chapterOrder.get(b[0])??999));
  for(const [category,terms] of groupEntries){
   const section=el('details','glossary-category');
   section.open=!!query||groups.size<=2;
@@ -1560,13 +1565,8 @@ function renderKamiEntries(data,results,families,types){
    results.append(fold);
   }
  }
- if(state.glossaryMode==='questions'){
-  const scopes=(state.curiosityData?.landscape_views||[]).filter(x=>curiosityMatches(x,state.curiositySearch));
-  const more=el('details','curiosity-group');more.append(el('summary','','Explore larger question sets'));
-  for(const scope of scopes){const b=el('button','curiosity-card',scope.title);b.type='button';b.onclick=()=>openQuestionSet(scope.id);more.append(b)}
-  if(state.curiosityData?.fieldwork_nodes?.length){const b=el('button','curiosity-card','People, projects and working examples');b.onclick=()=>openQuestionSet('fieldwork');more.append(b)}
-  if(state.curiosityData?.question_nodes?.length){const b=el('button','curiosity-card','Original question landscape');b.onclick=()=>openResearchSelection({kind:'questions'});more.append(b)}
-  const b=el('button','curiosity-card','Complete technical landscape');b.onclick=()=>openQuestionSet('all');more.append(b);results.append(more);
+ if(state.glossaryMode==='questions'&&state.curiosityData?.fieldwork_nodes?.length){
+  const b=el('button','curiosity-card','People, projects and working examples');b.onclick=()=>openResearchSelection({kind:'set',id:'fieldwork'});results.append(b);
  }
 }
 function renderCuriosityIndex(){
@@ -1594,33 +1594,7 @@ function renderCuriosityIndex(){
   btn.onclick=()=>{state.curiosityFamily=family.id;renderCuriosityIndex()};
   families.append(btn);
  }
- let shown=0,shownSets=0;
- if(state.curiosityFamily==='all'&&state.curiosityTypeFilter==='all'){
-  const scopeItems=[...(state.curiosityData?.landscape_views||[])];
-  if(state.curiosityData?.fieldwork_nodes?.length)
-   scopeItems.push({id:'fieldwork',title:'People, projects and working examples',rationale:'Real workflows, observed achievements, and failures with their evidence limitations.'});
-  const scopes=scopeItems.filter(scope=>curiosityMatches(scope,state.curiositySearch))
-   .sort((a,b)=>glossaryScore(b,state.curiositySearch)-glossaryScore(a,state.curiositySearch));
-  if(scopes.length){
-   shownSets=scopes.length;
-   const section=el('section','curiosity-group curiosity-set-group');
-   section.append(el('h3','','Explore a larger question set'));
-   section.append(el('p','','Follow an entire family of technical questions, alternatives, and evidence.'));
-   const grid=el('div','curiosity-card-grid');
-   for(const scope of scopes){
-    const card=el('button','curiosity-card curiosity-set-card');card.type='button';
-    card.append(el('strong','',scope.title));card.append(el('span','',scope.rationale));
-    if(descriptiveSearchEnabled()){
-     const records=(state.curiosityData?.nodes||[]).filter(n=>n.id!==scope.root_id&&scope.node_ids?.includes(n.id));
-     const inspected=records.filter(n=>n.status==='source_inspected').length;
-     card.append(el('small','case-source-status',inspected+' inspected · '+(records.length-inspected)+' open · '+(scope.term_ids||[]).length+' mapped concepts'));
-    }
-    card.onclick=()=>openQuestionSet(scope.id);
-    grid.append(card);
-   }
-   section.append(grid);results.append(section);
-  }
- }
+ let shown=0;
  const familyOrder=[...(data.families||[])];
  if(descriptiveSearchEnabled()&&state.curiositySearch.trim()){
   const best=id=>Math.max(0,...(data.entries||[]).filter(e=>e.family_id===id&&matchesQuestionBucket(e,state.curiosityTypeFilter)).map(e=>glossaryScore(e,state.curiositySearch)));
@@ -1670,8 +1644,8 @@ function renderCuriosityIndex(){
    results.append(footer);
   }
  }
- $('curiosity-match-count').textContent=shown+' questions'+(state.curiosityFamily==='all'&&state.curiosityTypeFilter==='all'?' · '+shownSets+' larger sets':'');
- if(!shown&&!shownSets)results.append(el('p','curiosity-empty','No matching question. Try a technical term in Vocabulary, an alternate phrase, or another category.'));
+ $('curiosity-match-count').textContent=shown+' questions';
+ if(!shown)results.append(el('p','curiosity-empty','No matching question. Try a technical term in Vocabulary, an alternate phrase, or another category.'));
 }
 function showCuriosityIndex(open){
  const pane=$('curiosity-index'),btn=$('atlas-curiosities');
@@ -1695,6 +1669,7 @@ function showCuriosityIndex(open){
    research file. Stable technical, question and fieldwork identities are retained. */
 function researchEntryProjection(data,selection,r,view){
  if(!selection)return {tree:makeCuriosityProjection(data,null),title:view.title,originViewId:view.id};
+ if(selection.kind==='set'&&data.curiosity_atlas?.redirects?.['set:'+selection.id])return researchEntryProjection(data,{kind:'question',id:data.curiosity_atlas.redirects['set:'+selection.id]},r,view);
  if(selection.kind==='question'){
   const atlas=data.curiosity_atlas;
   const canonicalId=atlas?.redirects?.[selection.id]||selection.id;
@@ -1718,19 +1693,19 @@ function researchEntryProjection(data,selection,r,view){
   return {tree:mappedView(data,mapped,r),title,originViewId:legacyId};
  }
  if(selection.kind!=='set')throw Error('Unknown research entry kind');
- const scope=selection.id==='all'?null:(data.landscape_views||[]).find(x=>x.id===selection.id);
- if(selection.id!=='all'&&!scope)throw Error('Unknown question set '+selection.id);
+ if(selection.id!=='all'&&selection.id!=='family')throw Error('Unknown research selection '+selection.id);
  const prefix=view.shared_reader_id==='manufacturing'?'manufacturing':view.id;
- const mapped={...view,id:scope?prefix+'-'+scope.id:prefix+'-investigation',
-  title:scope?.title||(data.title||view.title)+' — Complete technical landscape',
+ const mapped={...view,id:prefix+'-investigation',
+  title:(data.title||view.title)+' — Complete technical material',
   projection:{shape:'flat',records:'nodes',
    fields:{id:'id',label:'question',parent:'parent_id',description:'why'},
-   relations:'relations',...(scope?{lens:scope.id}:{exclude_kinds:['frustration_entry']})}};
- const records=scope?data:{...data,nodes:[...(data.nodes||[]),...(data.curiosity_atlas?.entries||[]).map(n=>({...n,parent_id:n.parent_id||data.root||data.nodes?.find(x=>!x.parent_id)?.id||null}))]};
+   relations:'relations',exclude_kinds:['frustration_entry']}};
+ const records={...data,nodes:[...(data.nodes||[]),...(data.curiosity_atlas?.entries||[]).map(n=>({...n,parent_id:n.parent_id||data.root||data.nodes?.find(x=>!x.parent_id)?.id||null}))]};
  return {tree:mappedView(records,mapped,r),title:mapped.title,originViewId:mapped.id};
 }
 function openResearchSelection(selection){
  const data=state.curiosityData,view=state.activeView,r=state.repo;
+ if(selection?.kind==='set'&&data?.curiosity_atlas?.redirects?.['set:'+selection.id])selection={kind:'question',id:data.curiosity_atlas.redirects['set:'+selection.id]};
  if(!data||!view||!r||view.projection?.shape!=='curiosities'){
   setStatus('Research questions are unavailable',true);return;
  }
@@ -1762,7 +1737,6 @@ function openResearchSelection(selection){
   activity('Opened '+(selection?selection.kind+' '+selection.id:'question browser'));
  }catch(err){setStatus('Could not open this entry: '+err.message,true)}
 }
-function openQuestionSet(lensId){openResearchSelection({kind:'set',id:lensId})}
 function openCuriosityEntry(id){openResearchSelection({kind:'question',id})}
 
 function setChoices(choices,mapped){state.files=choices;clear($('choices'));for(const v of choices){const opt=el('option','',mapped?v.title:v);opt.value=mapped?v.id:v;$('choices').append(opt)}$('choices').classList.toggle('hidden',choices.length<2)}
@@ -1911,7 +1885,6 @@ async function loadMapped(r,view){
    }
   };
   scan(data.curiosity_atlas?.entries||[]);
-  scan(data.navigation_bridges||[]);
   scan(data.nodes||[]);
   const selected=glossary.terms.filter(t=>usedIds.has(t.id));
   const localIds=new Set(selected.map(t=>t.id));
@@ -1933,9 +1906,10 @@ async function loadMapped(r,view){
  const legacy=legacyResearchView(wanted);
  // URL selection belongs to its own view, never the previously selected topic.
  const urlBelongsToView=!wanted||wanted===view.id||legacy?.view===view.id;
- const selection=hasAtlas&&urlBelongsToView?(legacy||
+ let selection=hasAtlas&&urlBelongsToView?(legacy||
   (query.get('set')?query.get('set')==='questions'?{kind:'questions'}:{kind:'set',id:query.get('set')}:
   query.get('curiosity')?{kind:'question',id:query.get('curiosity')}:null)):null;
+ if(selection?.kind==='set'&&data.curiosity_atlas?.redirects?.['set:'+selection.id])selection={kind:'question',id:data.curiosity_atlas.redirects['set:'+selection.id]};
  const projected=hasAtlas?researchEntryProjection(data,selection,r,view):null;
  const tree=projected?projected.tree:mappedView(data,view,r);
  if(!isTree(tree))throw Error('No navigable items in '+view.file);
@@ -2241,9 +2215,7 @@ function openResearchTarget(id){
  if(data.fieldwork_nodes?.some(x=>x.id===id))openResearchSelection({kind:'set',id:'fieldwork'});
  else if(data.question_nodes?.some(x=>x.id===id))openResearchSelection({kind:'questions'});
  else{
-  const containing=(data.landscape_views||[]).filter(l=>l.node_ids.includes(id));
-  const scope=containing.find(l=>l.node_ids.includes(origin))||containing[0];
-  openResearchSelection({kind:'set',id:scope?.id||'all'});
+  openResearchSelection({kind:'set',id:'all'});
  }
  if(state.index.has(id)){select(id);activity('Opened linked research '+id)}
  else setStatus('Destination research record is absent: '+id,true);
@@ -2596,8 +2568,7 @@ function kamiSourceRegistry(root){
    const routes=[...(state.guide.routes||[]).filter(r=>(r.question_node_ids||[]).includes(node.id)),...(state.guide.cross_source_routes||[]).filter(r=>(r.node_ids||[]).includes(node.id))];
    for(const route of routes)for(const ref of [...(route.references||[]),...(route.cross_book_references||[])])add(node,{...ref,source_id:ref.source_id||'OSTEP'},'candidate');
   }
-  const chapterScope=descriptiveSearchEnabled()?(state.curiosityData?.landscape_views||[]).find(l=>l.root_id===node.id):null;
-  const ids=chapterScope?[...(chapterScope.term_ids||[]),...(state.glossary?.terms||[]).filter(t=>t.category===chapterScope.title).map(t=>t.id)]:(node.term_ids||[]);
+  const ids=node.term_ids||[];
   for(const id of ids){
    const term=state.termById.get(id);if(!term)continue;
    if(!terms.has(id))terms.set(id,term);
@@ -2812,7 +2783,7 @@ function renderDetail(inlineBox=null,inlineNode=null,trail=[],article=null){
   else appendResourcePreview(box,n,childThumb);
  }
 
- if((n.why_ask||n.why||n.description)&&!(hasQuestionBook()&&n.answer?.length&&n.kind==='curiosity_entry'))box.append(el('p',reading&&n.kind==='technical_branch'?'kami-route-question':'',n.why_ask||n.why||n.description));
+ if((n.why_ask||n.why||n.context||n.description)&&!(hasQuestionBook()&&n.answer?.length&&n.kind==='curiosity_entry'))box.append(el('p',reading&&n.kind==='technical_branch'?'kami-route-question':'',n.why_ask||n.why||n.context||n.description));
  // Reader-facing explanation is distinct from source certificates and technical routes.
  function readingBlocks(host,blocks){
   for(const block of blocks||[]){
@@ -2831,11 +2802,10 @@ function renderDetail(inlineBox=null,inlineNode=null,trail=[],article=null){
   fold.append(body);box.append(fold);
  }
  if(n.actor)box.append(el('div','case-byline',n.actor+(n.evidence_status?' · '+n.evidence_status:'')));
- const chapterScope=descriptiveSearchEnabled()?(state.curiosityData?.landscape_views||[]).find(l=>l.root_id===n.id):null;
- const vocabularyIds=chapterScope?[...new Set([...(chapterScope.term_ids||[]),...(state.glossary?.terms||[]).filter(t=>t.category===chapterScope.title).map(t=>t.id)])]:(n.term_ids||[]);
+ const vocabularyIds=n.term_ids||[];
  if(!reading&&vocabularyIds.length&&state.termById.size){
   const section=el('div','glossary-detail-terms');
-  section.append(el('span','muted',chapterScope?'Chapter vocabulary · '+vocabularyIds.length:'Concepts'));
+  section.append(el('span','muted','Concepts'));
   for(const termId of descriptiveSearchEnabled()?vocabularyIds:vocabularyIds.slice(0,12)){
    const term=state.termById.get(termId);if(!term)continue;
    const chip=el('button','glossary-term-chip',term.label);chip.type='button';
@@ -3268,22 +3238,10 @@ function renderDetail(inlineBox=null,inlineNode=null,trail=[],article=null){
   appendReferenceFold(fold,body);
  }
 
- if(state.activeView?.projection?.shape==='curiosities'&&state.curiosityData?.landscape_views?.length){
-  const scopes=state.curiosityData.landscape_views.filter(scope=>scope.node_ids.includes(n.id));
-  if(scopes.length){
-   const fold=el('details','details-fold');
-   fold.append(el('summary','','Explore the same idea through another question'));
-   const body=el('div','fold-body case-related');
-   for(const scope of scopes){
-    const btn=el('button','case-related-link',scope.short_label||scope.title);
-    btn.type='button';btn.onclick=()=>{
-     openResearchSelection({kind:'set',id:scope.id});
-     if(state.index.has(n.id))select(n.id);
-    };
-    body.append(btn);
-   }
-   appendReferenceFold(fold,body);
-  }
+ if(state.curiosityData&&reading){
+  const parents=[...(state.curiosityData.curiosity_atlas?.entries||[]),...(state.curiosityData.nodes||[])].filter(q=>q.id!==n.id&&(q.target_ids||[]).includes(n.id));
+  if(parents.length){const section=el('section','case-section');section.append(el('h3','','Related questions'));
+   for(const q of parents){const b=el('button','case-related-link',title(q));b.onclick=()=>openResearchTarget(q.id);section.append(b)}references.append(section);}
  }
 
  const relations=(state.tree.connections||state.tree.relations||state.tree.edges||[]).filter(r=>
