@@ -982,7 +982,7 @@ async function readMappedCorpus(r,view){
   ...n,references:(n.references||[]).filter(s=>sourceIds.has(s.source_id)),source_sections:(n.source_sections||[]).filter(s=>sourceIds.has(s.source_id))
  }));
  const local=(family.nodes||[]).map((n,i)=>({
-  ...n,source_location:n.source_location||{url:repoUrl(r,view.file),pointer:'/nodes/'+i}
+  ...n,references:recordReferences(n).filter(ref=>sourceIds.has(ref.source_id)),source_sections:undefined,source_location:n.source_location||{url:repoUrl(r,view.file),pointer:'/nodes/'+i}
  }));
  const nodes=[...shared,...local],nodeIds=new Set(nodes.map(n=>n.id));
  const entryById=new Map((atlas.curiosity_atlas.entries||[]).map(e=>[e.id,e]));
