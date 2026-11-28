@@ -1882,6 +1882,19 @@ function updateLensSelector(){
  rootButton.setAttribute('aria-label',rootButton.title);
 }
 
+const LEGACY_RESEARCH_VIEWS={
+ 'os-questions':{view:'os-curiosities',kind:'questions'},
+ 'os-investigation':{view:'os-curiosities',kind:'set',id:'all'},
+ 'human-ai-questions':{view:'human-ai-curiosities',kind:'questions'},
+ 'human-ai-investigation':{view:'human-ai-curiosities',kind:'set',id:'all'},
+ 'human-ai-fieldwork':{view:'human-ai-curiosities',kind:'set',id:'fieldwork'}
+};
+function legacyResearchView(id){
+ if(LEGACY_RESEARCH_VIEWS[id])return LEGACY_RESEARCH_VIEWS[id];
+ if(id?.startsWith('manufacturing-')&&id!=='manufacturing-curiosities')
+  return {view:'manufacturing-curiosities',kind:'set',id:id==='manufacturing-investigation'?'all':id.slice('manufacturing-'.length)};
+ return null;
+}
 async function loadMapped(r,view){
  const navigationBefore=navigationSnapshot();
  setStatus('Opening '+view.title+'…');
@@ -1929,21 +1942,10 @@ async function loadMapped(r,view){
  }
  const query=new URLSearchParams(location.search),wanted=query.get('view')||'';
  const switching=!!state.activeView&&state.activeView.id!==view.id;
- const legacy={
-  'os-questions':{kind:'questions'},'os-investigation':{kind:'set',id:'all'},
-  'human-ai-questions':{kind:'questions'},'human-ai-investigation':{kind:'set',id:'all'},
-  'human-ai-fieldwork':{kind:'set',id:'fieldwork'}
- };
- const oldManufacturing=wanted.startsWith('manufacturing-')&&wanted!=='manufacturing-curiosities'?
-  {kind:'set',id:wanted==='manufacturing-investigation'?'all':wanted.slice('manufacturing-'.length)}:null;
- // URL selection belongs to the view named in the URL. A user choosing another
- // library topic must not replay the previous topic's curiosity or set ID.
- const aliases={'os-questions':'os-curiosities','os-investigation':'os-curiosities',
-  'human-ai-questions':'human-ai-curiosities','human-ai-investigation':'human-ai-curiosities',
-  'human-ai-fieldwork':'human-ai-curiosities'};
- const urlBelongsToView=!wanted||wanted===view.id||aliases[wanted]===view.id||
-  (view.id==='manufacturing-curiosities'&&!!oldManufacturing);
- const selection=hasAtlas&&urlBelongsToView?(legacy[wanted]||oldManufacturing||
+ const legacy=legacyResearchView(wanted);
+ // URL selection belongs to its own view, never the previously selected topic.
+ const urlBelongsToView=!wanted||wanted===view.id||legacy?.view===view.id;
+ const selection=hasAtlas&&urlBelongsToView?(legacy||
   (query.get('set')?query.get('set')==='questions'?{kind:'questions'}:{kind:'set',id:query.get('set')}:
   query.get('curiosity')?{kind:'question',id:query.get('curiosity')}:null)):null;
  const projected=hasAtlas?researchEntryProjection(data,selection,r,view):null;
@@ -2056,10 +2058,7 @@ async function loadSource(raw){
   if(!state.views.length)throw Error('Mapping manifest has no files to display');
   setChoices(state.views,true);
   const wanted=new URLSearchParams(location.search).get('view');
-  const aliases={'os-questions':'os-curiosities','os-investigation':'os-curiosities',
-   'human-ai-questions':'human-ai-curiosities','human-ai-investigation':'human-ai-curiosities',
-   'human-ai-fieldwork':'human-ai-curiosities'};
-  const alias=wanted?.startsWith('manufacturing-')?'manufacturing-curiosities':aliases[wanted];
+  const alias=legacyResearchView(wanted)?.view;
   const selected=direct||state.views.find(v=>v.id===wanted)||state.views.find(v=>v.id===alias)||state.views[0];
   if(state.catalogHome&&!wanted&&!r.path){openCatalog();return}
   $('choices').value=selected.id;await loadMapped(r,selected);return;
@@ -2765,13 +2764,11 @@ function kamiSourceRegistry(root){
   if(line)context.passages.set(line,line);
  }
  for(const {node} of nodes){
-  const direct=[...(node.references||[]),...(node.curiosity_refs||[]),...(node.source_sections||[]),...(node.candidate_references||[]),...(node.certificate?.references||[])];
-  for(const ref of node.references||[])add(node,ref,'candidate');
-  for(const ref of node.curiosity_refs||[])add(node,ref,'candidate');
-  for(const ref of node.source_sections||[])add(node,ref,'candidate');
-  for(const ref of node.candidate_references||[])add(node,ref,'candidate');
-  for(const ref of node.certificate?.references||[])add(node,ref,'certificate');
-  for(const id of node.source_ids||[])if(!direct.some(ref=>(ref.source_id||'OSTEP')===id))add(node,{source_id:id},'source');
+  const direct=[...(node.references||[]),...(node.curiosity_refs||[]),...(node.source_sections||[]),...(node.candidate_references||[])];
+  const certificates=node.certificate?.references||[];
+  for(const ref of direct)add(node,ref,'candidate');
+  for(const ref of certificates)add(node,ref,'certificate');
+  for(const id of node.source_ids||[])if(![...direct,...certificates].some(ref=>(ref.source_id||'OSTEP')===id))add(node,{source_id:id},'source');
   if(node.id!==state.tree.root)for(const book of state.tree.book_landscaplets||[])for(const sec of book.sections||[]){
    if(!(sec.entry_node_ids||[]).includes(node.id))continue;
    add(node,{source_id:book.source_id,ref:sec.ref,title:sec.title,printed_page_start:sec.printed_page_start,use_when:sec.use_when,level:'toc_only',locator_status:sec.locator_status},'candidate');
@@ -3289,7 +3286,7 @@ function renderDetail(inlineBox=null,inlineNode=null,trail=[],article=null){
    const entry=el('div','case-source'),src=refs.get(section.source_id);
    entry.append(src?.url?link(src.url,src.title||section.source_id):el('strong','',src?.title||section.source_id));
    entry.append(el('p','',section.section||''));
-   entry.append(el('p','case-source-status',(section.pages||'')+' · '+(section.page_scheme||'Page scheme not specified')));
+   entry.append(el('p','case-source-status',[section.pages||(section.printed_page_start!=null?'Printed p. '+section.printed_page_start:''),section.page_scheme||'',(section.level||section.locator_level)==='inspected'?'Selected passage examined':(section.level||section.locator_level)==='toc_only'?'TOC lead':''].filter(Boolean).join(' · ')));
    body.append(entry);
   }
   appendReferenceFold(fold,body);
@@ -3373,7 +3370,7 @@ function renderDetail(inlineBox=null,inlineNode=null,trail=[],article=null){
  const notes=(state.tree.evidence_notes||[]).filter(e=>e.node_id===n.id);
  for(const e of notes){fieldSection('Evidence',e.observation);fieldSection('Interpretation',e.interpretation)}
  const refsById=new Map([...(state.tree.sources||[]),...(state.guide?.related_sources||[])].map(x=>[x.id,x]));
- const extraSources=(n.source_ids||[]).filter(id=>!(n.source_sections||[]).some(s=>s.source_id===id));
+ const extraSources=(n.source_ids||[]).filter(id=>!directReferences.some(s=>s.source_id===id));
  if(!reading&&extraSources.length&&n.kind!=='technical_branch'){
   const section=el('div','case-section');section.append(el('h3','','Sources'));
   for(const id of extraSources){
