@@ -1535,7 +1535,7 @@ function renderKamiEntries(data,results,families,types){
    results.append(fold);
   }
  }
- if(state.glossaryMode==='questions'&&state.curiosityData?.fieldwork_nodes?.length){
+ if(state.glossaryMode==='questions'&&(state.curiosityData?.fieldwork_nodes?.length||data.redirects?.['set:fieldwork'])){
   const b=el('button','curiosity-card','People, projects and working examples');b.onclick=()=>openResearchSelection({kind:'set',id:'fieldwork'});results.append(b);
  }
 }
@@ -1675,6 +1675,7 @@ function researchEntryProjection(data,selection,r,view){
 }
 function openResearchSelection(selection){
  const data=state.curiosityData,view=state.activeView,r=state.repo;
+ if(selection?.kind==='questions'&&data?.curiosity_atlas?.redirects?.['set:questions'])selection={kind:'question',id:data.curiosity_atlas.redirects['set:questions']};
  if(selection?.kind==='set'&&data?.curiosity_atlas?.redirects?.['set:'+selection.id])selection={kind:'question',id:data.curiosity_atlas.redirects['set:'+selection.id]};
  if(!data||!view||!r||view.projection?.shape!=='curiosities'){
   setStatus('Research questions are unavailable',true);return;
@@ -1881,6 +1882,7 @@ async function loadMapped(r,view){
  let selection=hasAtlas&&urlBelongsToView?(legacy||
   (query.get('set')?query.get('set')==='questions'?{kind:'questions'}:{kind:'set',id:query.get('set')}:
   query.get('curiosity')?{kind:'question',id:query.get('curiosity')}:null)):null;
+ if(selection?.kind==='questions'&&data.curiosity_atlas?.redirects?.['set:questions'])selection={kind:'question',id:data.curiosity_atlas.redirects['set:questions']};
  if(selection?.kind==='set'&&data.curiosity_atlas?.redirects?.['set:'+selection.id])selection={kind:'question',id:data.curiosity_atlas.redirects['set:'+selection.id]};
  const projected=hasAtlas?researchEntryProjection(data,selection,r,view):null;
  const tree=projected?projected.tree:mappedView(data,view,r);
@@ -2184,6 +2186,7 @@ function openResearchTarget(id){
  const data=state.curiosityData,origin=state.selected;
  if(!state.repo||!data){setStatus('Research source unavailable',true);return}
  if(data.curiosity_atlas?.entries?.some(x=>x.id===id)){openCuriosityEntry(id);return}
+ if(data.curiosity_atlas?.redirects?.['set:questions']&&(data.nodes||[]).some(x=>x.id===id)){openCuriosityEntry(id);return}
  if(data.fieldwork_nodes?.some(x=>x.id===id))openResearchSelection({kind:'set',id:'fieldwork'});
  else if(data.question_nodes?.some(x=>x.id===id))openResearchSelection({kind:'questions'});
  else{
