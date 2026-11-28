@@ -305,7 +305,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .case-route-resource a,.case-route-resource strong{font-size:12px;line-height:1.4}
 .case-route-resource .case-source-status{margin:4px 0!important}
 
-/* Curiosity entrance: conventional vertical scrolling instead of canvas panning. */
+/* Question and vocabulary browser. */
 #atlas-curiosities[hidden],#curiosity-index[hidden],#collection-index[hidden]{display:none!important}
 #collection-index .catalog-search{display:block;width:100%;max-width:740px;min-height:43px;border:1px solid #bed4e6;background:#fff;border-radius:11px;padding:10px 13px;font-size:15px;color:#244f6d}
 #collection-index .catalog-count{font-size:12px;color:#657e91;margin:9px 0 0}
@@ -408,7 +408,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .kami-book .glossary-term-button.unmapped{background:#f7f7f7;border-color:#e7e7e7;color:#333}
 .kami-book .glossary-category{border-color:#e8e8e8}
 .kami-book .glossary-category>summary{color:#333}
-.kami-book.kami-reading #canvas,.kami-book.kami-reading #inspector-empty{display:none!important}
+.kami-book.kami-reading #inspector-empty{display:none!important}
 .kami-book.kami-reading .explore-workspace{display:block!important;overflow:hidden;background:white}
 .kami-book.kami-reading .atlas-inspector-rail{display:block!important;position:relative;width:100%;height:100%;overflow:auto;border:0;background:white}
 /* One article measure and type scale, independent of graph depth. */
@@ -682,11 +682,11 @@ function link(href,label){const e=el('a','',label),u=safeHref(href);if(u){e.href
 function title(n){return n.question||n.title||n.label||n.id||'Untitled node'}
 // One canonical record list. The browser index is a derived projection, not stored questions.
 function normalizeResearch(data){
- if(!data?.curiosity_atlas)return data;
+ if(!data)return data;
  const records=Array.isArray(data.nodes)?data.nodes:[];
  const entries=records.filter(n=>n.entry===true);
  if(!entries.length)return data;
- if(data.curiosity_atlas.entries?.length)throw Error('Question records must have one owner');
+ if(data.curiosity_atlas?.entries?.length)throw Error('Question records must have one owner');
  return {...data,nodes:records.filter(n=>n.entry!==true),
   curiosity_atlas:{...data.curiosity_atlas,entries}};
 }
@@ -1142,12 +1142,12 @@ function makeCuriosityProjection(data,entry){
  const catalogue=data.curiosity_atlas||{},bridges=new Map((data.navigation_bridges||[]).map(b=>[b.id,b]));
  const canonical=new Map([...(data.nodes||[]),...(catalogue.entries||[])].map(n=>[n.id,n])),nodes=[],edges=[];
  const rootId=entry?.id||(data.id||'research').toUpperCase()+'-CURI-HOME';
- nodes.push({id:rootId,parent_id:null,kind:entry?'curiosity_entry':'curiosity_home',
-  question:entry?.question||'Explore research questions',why:entry?.context||((entry?.answer?.length||entry?.worked_solution?.length)?undefined:catalogue.purpose||'Start from an everyday question.'),
+ nodes.push({...entry,id:rootId,parent_id:null,kind:entry?.kind||(entry?'curiosity_entry':'curiosity_home'),
+  question:entry?.question||'Explore research questions',why:entry?.why||entry?.context||((entry?.answer?.length||entry?.worked_solution?.length)?undefined:catalogue.purpose||'Start from an everyday question.'),
   question_type:entry?.question_type,task_scope:entry?.task_scope,success_criterion:entry?.success_criterion,
   answer:entry?.answer,worked_solution:entry?.worked_solution,htmlet:entry?.htmlet,
   references:entry?recordReferences(entry):[],
-  status:'navigation_question',term_ids:entry?.term_ids||[]});
+  status:entry?.status||'navigation_question',term_ids:entry?.term_ids||[]});
  const used=new Set([rootId]),sourceIds=new Set((data.sources||[]).map(s=>s.id)),caseNodes=new Map((data.fieldwork_nodes||[]).map(n=>[n.id,n]));
  // A direct relationship is sufficient. Bridges are optional choices, never required plumbing.
  function attachStudy(studyId,parentId,why){
@@ -1183,15 +1183,16 @@ function makeCuriosityProjection(data,entry){
    }
   }
   // Preserve intentional legacy branches; directly include only targets they did not reach.
-  for(const studyId of entry.target_ids||[])if(!used.has(studyId))attachStudy(studyId,rootId);
+  for(const studyId of new Set([...(entry.target_ids||[]),...[...canonical.values()].filter(c=>c.parent_id===rootId).map(c=>c.id)]))if(!used.has(studyId))attachStudy(studyId,rootId);
   // Canonical hierarchy and direct targets also compose below the first level.
   for(let i=1;i<nodes.length;i++){
    const n=nodes[i];const children=[...(n.target_ids||[]),...[...canonical.values()].filter(c=>c.parent_id===n.id).map(c=>c.id)];
    for(const id of new Set(children))if(!used.has(id))attachStudy(id,n.id);
   }
+  for(const rel of data.relations||[])if(used.has(rel.from)&&used.has(rel.to)&&rel.from!==rel.to)edges.push({...rel,type:rel.type||rel.relationship||'related'});
  }
  return {...data,id:'curiosity:'+rootId,title:entry?'Investigating · '+entry.question:(data.title||'Research')+' · Explore questions',
-  root:rootId,kind:'curiosity_projection',nodes,canonical_nodes:[...(data.nodes||[]),...(data.fieldwork_nodes||[])],
+  root:rootId,kind:'curiosity_projection',nodes,canonical_nodes:[...(data.nodes||[]),...(catalogue.entries||[]),...(data.fieldwork_nodes||[])],
   landscape_lens:null,curiosity_entry:entry||null,connections:edges,edges};
 }
 // Domain glossaries stay separate from research trees and are loaded once per
@@ -2071,7 +2072,7 @@ function openTree(d,guide,source,origin=null){state.currentSource=origin||{type:
 function ancestry(id){const out=[],visited=new Set();let x=id;while(x&&state.index.has(x)&&!visited.has(x)){out.unshift(x);visited.add(x);x=state.parent.get(x)}return out}
 // Domain-level history records actual navigational transitions, distinct
 // from the adjacent-card arrows used to thumb through the current landscape.
-// Entries keep the already loaded research graph, selection and map viewport,
+// Entries keep the already loaded research records and selection,
 // so Back/Forward restores the parent immediately without refetching JSON.
 const navigationTrail=[];let navigationCursor=-1,navigationRestoring=false;
 function navigationSnapshot(){
@@ -2766,7 +2767,7 @@ function renderDetail(inlineBox=null,inlineNode=null,trail=[],article=null){
   const destination=state.views.find(v=>v.file&&repoUrl(state.repo,v.file)===n.url);
   if(destination){
    const go=el('button','inspect-explore','Explore this domain');go.type='button';
-   go.title='Double-click this map card to enter its domain';
+   go.title='Open this domain';
    go.onclick=()=>exploreNode(n.id);toolbar.append(go);
   }
  }
