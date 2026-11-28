@@ -1099,7 +1099,8 @@ function mappedView(data,view,r){const spec=view.projection||{},shape=spec.shape
     view.file.slice(0,view.file.lastIndexOf('/')+1)+v+'/domain.json':null;
    const url=(v&&typeof v==='object'?maybeLink(field(v,rule.url_field||'url'),r):maybeLink(v,r))
     ||(childPath?repoUrl(r,childPath):null);
-   const n=add(v,parent,rule.kind||'item',ptr,parent+':'+rule.kind+':'+idKey,label,description||rule.description_fallback_fields?.map(k=>field(v,k)).find(Boolean),url,rule);
+   const kind=(rule.kind_field&&field(v,rule.kind_field))||rule.kind||'item';
+   const n=add(v,parent,kind,ptr,parent+':'+kind+':'+idKey,label,description||rule.description_fallback_fields?.map(k=>field(v,k)).find(Boolean),url,rule);
    if(rule.children_field&&v&&typeof v==='object')walk(v,n,{...rule,path:rule.children_field},ptr,depth+1);
    for(const child of rule.collections||[])if(v&&typeof v==='object')walk(v,n,child,ptr,depth+1);
   }
