@@ -931,7 +931,7 @@ async function readMappedCorpus(r,view){
   throw Error('Family view requires shared questions and its own question_ids');
  const sourceIds=new Set((family.sources||[]).map(s=>s.id));
  const shared=(atlas.nodes||[]).filter(n=>!n.parent_id||n.id==='MATH-CROSS').map(n=>({
-  ...n,source_sections:(n.source_sections||[]).filter(s=>sourceIds.has(s.source_id))
+  ...n,references:(n.references||[]).filter(s=>sourceIds.has(s.source_id)),source_sections:(n.source_sections||[]).filter(s=>sourceIds.has(s.source_id))
  }));
  const local=(family.nodes||[]).map((n,i)=>({
   ...n,source_location:n.source_location||{url:repoUrl(r,view.file),pointer:'/nodes/'+i}
@@ -957,8 +957,10 @@ async function readMappedCorpus(r,view){
   const entry=entryById.get(id);
   if(!entry)throw Error('Unknown family question ID '+id);
   const bridge_ids=(entry.bridge_ids||[]).filter(id=>choicesByBridge.has(id));
-  if(!bridge_ids.length)throw Error('Family question has no local technical route: '+id);
-  return {...entry,bridge_ids};
+  const target_ids=(entry.target_ids||[]).filter(id=>nodeIds.has(id));
+  const references=(entry.references||[]).filter(ref=>sourceIds.has(ref.source_id));
+  if(!bridge_ids.length&&!target_ids.length&&!references.length&&!entry.answer?.length&&!entry.worked_solution?.length)throw Error('Family question has no local content or technical route: '+id);
+  return {...entry,bridge_ids,target_ids,references};
  });
  const familyIds=new Set(entries.map(e=>e.family_id));
  const families=(atlas.curiosity_atlas.families||[]).filter(f=>familyIds.has(f.id));
@@ -994,7 +996,7 @@ function mappedQuality(item,kind,rule,linkUrl){
   'why','rationale','contract','how_it_works','mechanism','evidence','observation',
   'initial_case','practical_effect','claims','first_experiment','distinct_contact',
   'big_picture_certification','reverse_engineered_virtual_lab','qualification',
-  'source_sections','source_ids','routes','source_views','source_urls',
+  'references','source_sections','source_ids','routes','source_views','source_urls',
   'references','sources','existing_implementations_to_investigate',
   'operations','completion_evidence','examples','relevant_devices'];
  const contentFields=meaningfulFields.filter(k=>{
@@ -1132,6 +1134,18 @@ function mappedView(data,view,r){const spec=view.projection||{},shape=spec.shape
 }
 function globMatch(pattern,path){const parts=pattern.split(/(\*\*|\*)/),re='^'+parts.map(x=>x==='**'?'.*':x==='*'?'[^/]*':x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('')+'$';return new RegExp(re).test(path)}
 async function discover(r){const data=await fetchJson(api(r,'git/trees/'+encodeURIComponent(r.branch)+'?recursive=1'));if(data.truncated)throw Error('Repository listing truncated; open a specific JSON file instead');return (data.tree||[]).filter(x=>x.type==='blob').map(x=>x.path)}
+function normalizeManifest(manifest){
+ // Old path redirects and saved identities share one source of truth.
+ const aliases={},legacyFiles={...manifest.legacy_files},nodeIdentityPaths={...manifest.node_identity_paths};
+ for(const [old,value] of Object.entries(manifest.record_aliases||{})){
+  const path=typeof value==='string'?value:value.path;
+  if(!path)throw Error('Invalid record alias '+old);
+  aliases[old]=path;
+  if(value?.identity?.includes('view'))legacyFiles[path]=old;
+  if(value?.identity?.includes('node'))nodeIdentityPaths[path]=old;
+ }
+ return {...manifest,record_aliases:aliases,legacy_files:legacyFiles,node_identity_paths:nodeIdentityPaths};
+}
 function viewList(manifest,paths){if(manifest.mapping_version!=='0.1'||!Array.isArray(manifest.views))throw Error('Unsupported mapping manifest');const views=[];for(const template of manifest.views){if(template.file){views.push(template);continue}if(template.glob){for(const file of paths.filter(p=>globMatch(template.glob,p)&&!(template.exclude||[]).some(ex=>globMatch(ex,p)))){const name=simpleLabel(/(?:\/domain|\/axioms)\.json$/.test(file)?file.split('/').slice(-2,-1)[0]:file);views.push({...template,id:template.id+':'+(manifest.legacy_files?.[file]||file),title:template.title+' · '+name,file})}}}return views.map(v=>({...v,reader_file:manifest.legacy_files?.[v.file]||v.file,node_identity_paths:manifest.node_identity_paths||{},aliases:Object.entries(manifest.record_aliases||{}).filter(([from,to])=>to===v.file).map(([from])=>from)}))}
 
 /* The entry layer is purposely ordinary language. A selected entry generates a
@@ -1144,8 +1158,17 @@ function makeCuriosityProjection(data,entry){
   question:entry?.question||'Explore research questions',why:entry?.context||((entry?.answer?.length||entry?.worked_solution?.length)?undefined:catalogue.purpose||'Start from an everyday question.'),
   question_type:entry?.question_type,task_scope:entry?.task_scope,success_criterion:entry?.success_criterion,
   answer:entry?.answer,worked_solution:entry?.worked_solution,htmlet:entry?.htmlet,
+  references:entry?.references,
   status:'navigation_question',term_ids:entry?.term_ids||[]});
  const used=new Set([rootId]),sourceIds=new Set((data.sources||[]).map(s=>s.id)),caseNodes=new Map((data.fieldwork_nodes||[]).map(n=>[n.id,n]));
+ // A direct relationship is sufficient. Bridges are optional choices, never required plumbing.
+ function attachStudy(studyId,parentId,why){
+  const existing=canonical.get(studyId)||caseNodes.get(studyId);
+  if(!existing)throw Error('Unresolved technical case '+studyId);
+  if(used.has(studyId)){if(parentId!==studyId)edges.push({from:parentId,to:studyId,type:'related_mechanism',reason:why||''});return}
+  nodes.push({...existing,parent_id:parentId});used.add(studyId);
+  edges.push({from:parentId,to:studyId,type:'explained_by',reason:why||''});
+ }
  if(entry){
   // Optional capability targets constrain otherwise broad navigation bridges.
   // A capability never inherits unrelated studies just because it shares a bridge.
@@ -1168,15 +1191,15 @@ function makeCuriosityProjection(data,entry){
      mechanism_explanation:choice.why,curiosity_refs:sourceRefs,curiosity_targets:targets,
      source_ids:uniqueSources,curiosity_case_ids:cases,term_ids:choice.term_ids||[],status:'conditional_mechanism'});
     edges.push({from:rootId,to:branchId,type:'investigate',reason:choice.distinguishing_question||''});
-    for(const studyId of [...targets,...cases]){
-     const existing=canonical.get(studyId)||caseNodes.get(studyId);
-     if(!existing)throw Error('Unresolved technical case '+studyId);
-     if(used.has(studyId)){edges.push({from:branchId,to:studyId,type:'related_mechanism',reason:choice.why||''});continue}
-     nodes.push({...existing,parent_id:branchId});
-     used.add(studyId);
-     edges.push({from:branchId,to:studyId,type:'explained_by',reason:choice.why||''});
-    }
+    for(const studyId of [...targets,...cases])attachStudy(studyId,branchId,choice.why);
    }
+  }
+  // Preserve intentional legacy branches; directly include only targets they did not reach.
+  for(const studyId of entry.target_ids||[])if(!used.has(studyId))attachStudy(studyId,rootId);
+  // Explicit child links use the same canonical records and preserve their identities.
+  for(let i=0;i<nodes.length;i++){
+   const parent=nodes[i];if(parent.id===rootId)continue;
+   for(const childId of parent.children||[])if(!used.has(childId))attachStudy(childId,parent.id);
   }
  }
  return {...data,id:'curiosity:'+rootId,title:entry?'Investigating · '+entry.question:(data.title||'Research')+' · Explore questions',
@@ -1863,6 +1886,16 @@ async function loadMapped(r,view){
  const navigationBefore=navigationSnapshot();
  setStatus('Opening '+view.title+'…');
  const data=await readMappedCorpus(r,view);
+ if(data.curiosity_atlas){
+  const atlas=data.curiosity_atlas;
+  const defaultFamily='questions';
+  if(!atlas.families?.length)atlas.families=[{id:defaultFamily,label:'Questions'}];
+  if((atlas.entries||[]).some(e=>!e.family_id)){
+   const family=atlas.families.find(f=>f.id===defaultFamily);
+   if(!family)atlas.families=[...atlas.families,{id:defaultFamily,label:'Questions'}];
+   atlas.entries=atlas.entries.map(e=>e.family_id?e:{...e,family_id:defaultFamily});
+  }
+ }
  const hasAtlas=view.projection?.shape==='curiosities'&&!!data.curiosity_atlas;
  let glossary=hasAtlas?await loadDomainGlossary(r,view,data):null;
  // Previous independent-vocabulary term URLs still work without burdening
@@ -1974,7 +2007,7 @@ async function tryManifest(r){
   try{
    const manifest=await readRepoFile({...r,branch},'rsm-view.json');
    if(manifest?.mapping_version==='0.1'&&Array.isArray(manifest.views)){
-    r.branch=branch;return manifest;
+    r.branch=branch;return normalizeManifest(manifest);
    }
    throw Error('Unsupported rsm-view.json mapping manifest');
   }catch(err){if(!/^HTTP 404\b/.test(err.message))throw err}
@@ -2732,7 +2765,8 @@ function kamiSourceRegistry(root){
   if(line)context.passages.set(line,line);
  }
  for(const {node} of nodes){
-  const direct=[...(node.curiosity_refs||[]),...(node.source_sections||[]),...(node.candidate_references||[]),...(node.certificate?.references||[])];
+  const direct=[...(node.references||[]),...(node.curiosity_refs||[]),...(node.source_sections||[]),...(node.candidate_references||[]),...(node.certificate?.references||[])];
+  for(const ref of node.references||[])add(node,ref,'candidate');
   for(const ref of node.curiosity_refs||[])add(node,ref,'candidate');
   for(const ref of node.source_sections||[])add(node,ref,'candidate');
   for(const ref of node.candidate_references||[])add(node,ref,'candidate');
