@@ -1703,10 +1703,8 @@ function researchEntryProjection(data,selection,r,view){
    if(record)return {tree:{...data,root:record.id,nodes:[{...record,parent_id:null}],edges:[],connections:[],relations:[]},title:title(record),originViewId:view.id};
    throw Error('Unknown curiosity question '+selection.id);
   }
-  // Keep the old projection root ID when following a saved legacy link.
-  // Its content and current navigation routes come from the canonical entry.
-  const selectedEntry=canonicalId===selection.id?entry:{...entry,id:selection.id};
-  return {tree:makeCuriosityProjection(data,selectedEntry),title:entry.question,originViewId:view.id};
+  // Redirect old identities to the one canonical record.
+  return {tree:makeCuriosityProjection(data,entry),title:entry.question,originViewId:view.id};
  }
  if(selection.kind==='questions'||(selection.kind==='set'&&selection.id==='fieldwork')){
   const fieldwork=selection.kind==='set',records=fieldwork?'fieldwork_nodes':'question_nodes';
@@ -1727,7 +1725,8 @@ function researchEntryProjection(data,selection,r,view){
   projection:{shape:'flat',records:'nodes',
    fields:{id:'id',label:'question',parent:'parent_id',description:'why'},
    relations:'relations',...(scope?{lens:scope.id}:{exclude_kinds:['frustration_entry']})}};
- return {tree:mappedView(data,mapped,r),title:mapped.title,originViewId:mapped.id};
+ const records=scope?data:{...data,nodes:[...(data.nodes||[]),...(data.curiosity_atlas?.entries||[]).map(n=>({...n,parent_id:n.parent_id||data.root||data.nodes?.find(x=>!x.parent_id)?.id||null}))]};
+ return {tree:mappedView(records,mapped,r),title:mapped.title,originViewId:mapped.id};
 }
 function openResearchSelection(selection){
  const data=state.curiosityData,view=state.activeView,r=state.repo;
@@ -2177,7 +2176,9 @@ async function exploreNode(id){
  }catch(error){setStatus('Cannot open '+title(node)+': '+error.message,true)}
  finally{enteringDomain=false}
 }
+function canonicalRecordId(id){return state.curiosityData?.curiosity_atlas?.redirects?.[id]||id}
 function select(id){
+ id=state.index.has(id)?id:canonicalRecordId(id);
  if(!state.index.has(id))return;
  state.selected=id;state.detailOpen=true;
  activity('Inspecting '+title(state.index.get(id)));
@@ -2231,9 +2232,11 @@ function entryRow(parent,ref,sources){
 
 
 function openResearchTarget(id){
+ id=canonicalRecordId(id);
  if(state.index.has(id)){if(hasQuestionBook()&&!$('curiosity-index').hidden)showCuriosityIndex(false);select(id);return}
  const data=state.curiosityData,origin=state.selected;
  if(!state.repo||!data){setStatus('Research source unavailable',true);return}
+ if(data.curiosity_atlas?.entries?.some(x=>x.id===id)){openCuriosityEntry(id);return}
  if(data.fieldwork_nodes?.some(x=>x.id===id))openResearchSelection({kind:'set',id:'fieldwork'});
  else if(data.question_nodes?.some(x=>x.id===id))openResearchSelection({kind:'questions'});
  else{
@@ -3344,6 +3347,7 @@ function legacyReaderKeys(id){
  const o=state.currentSource;
  if(o?.type!=='github')return [];
  const keys=[];
+ for(const [prior,current] of Object.entries(state.curiosityData?.curiosity_atlas?.redirects||{}))if(current===id)keys.push(readerKey(o,prior));
  function candidate(file,view_id){keys.push(readerKey({...o,file,view_id},id))}
  if(o.file==='Investigations/operating-systems/investigation.json'){
   if(id.startsWith('OS-Q')||id==='OS-00'){
@@ -3411,8 +3415,8 @@ function readerSave(id,interest,note){
  const next=new Map(readerEntries),k=readerKey(state.currentSource,id);
  const aliases=legacyReaderKeys(id).filter(key=>key!==k);
  const prior=next.get(k)||aliases.map(key=>next.get(key)).find(Boolean)||null;
- for(const alias of aliases)next.delete(alias);
- const entry={...readerCapture(id),...prior,origin:{...state.currentSource},
+ for(const alias of aliases){const old=next.get(alias);if(!old?.note||old.note===prior?.note)next.delete(alias);}
+ const entry={...readerCapture(id),...prior,node_id:id,origin:{...state.currentSource},
   interested:interest,note,updated_at:new Date().toISOString()};
  if(!entry.interested&&!entry.note)next.delete(k);else next.set(k,entry);
  try{
@@ -3512,8 +3516,12 @@ function renderReaderDetail(box,n,actionHost=box){
 }
 function readerJump(entry){
  const key=readerSourceKey(entry.origin);
- if(key===readerSourceKey(state.currentSource)&&state.index.has(entry.node_id)){
-  $('reader-dialog').hidden=true;select(entry.node_id);return;
+ if(key===readerSourceKey(state.currentSource)){
+  const id=canonicalRecordId(entry.node_id);
+  if(state.index.has(id)){ $('reader-dialog').hidden=true;select(id);return; }
+  if(state.curiosityData?.curiosity_atlas?.entries?.some(n=>n.id===id)||state.curiosityData?.nodes?.some(n=>n.id===id)||state.curiosityData?.fieldwork_nodes?.some(n=>n.id===id)||state.curiosityData?.question_nodes?.some(n=>n.id===id)){
+   $('reader-dialog').hidden=true;openResearchTarget(id);return;
+  }
  }
  if(entry.origin.type==='local'){readerMessage('Open the matching local JSON file, then select this saved item.',true);return}
  const href=new URL(location.href);
@@ -3522,7 +3530,7 @@ function readerJump(entry){
   if(o.view_id){href.searchParams.set('repo','https://github.com/'+o.repo);href.searchParams.set('view',o.view_id)}
   else{href.searchParams.set('repo','https://github.com/'+o.repo+'/blob/'+encodeURIComponent(o.branch||'main')+'/'+o.file.split('/').map(encodeURIComponent).join('/'));href.searchParams.delete('view')}
  }else{href.searchParams.set('repo',entry.origin.url);href.searchParams.delete('view')}
- href.searchParams.delete('url');href.hash='node='+encodeURIComponent(entry.node_id);
+ for(const k of ['url','curiosity','set','term'])href.searchParams.delete(k);href.hash='node='+encodeURIComponent(entry.node_id);
  location.assign(href.href);
 }
 // Searchable groups preserve the existing source identities, notes and
@@ -3803,9 +3811,10 @@ Promise.resolve(window.__viewerVersionRedirect).then(didRedirect=>{
  const params=new URLSearchParams(location.search);
  const source=params.get('repo')||params.get('url')||(recentRepoList()[0]?'https://github.com/'+recentRepoList()[0]:'https://github.com/JadanPoll/Kami_Uploads_RSM_Tree');
  $('source').value=source;
+ const requestedHash=location.hash;
  loadSource(source).then(()=>{
-  const match=location.hash.match(/^#node=(.+)$/);
-  if(match&&state.index.has(decodeURIComponent(match[1])))select(decodeURIComponent(match[1]));
+  const match=requestedHash.match(/^#node=(.+)$/);
+  if(match){const id=canonicalRecordId(decodeURIComponent(match[1]));if(state.index.has(id))select(id);else if(state.curiosityData?.curiosity_atlas?.entries?.some(n=>n.id===id)||state.curiosityData?.nodes?.some(n=>n.id===id)||state.curiosityData?.fieldwork_nodes?.some(n=>n.id===id)||state.curiosityData?.question_nodes?.some(n=>n.id===id))openResearchTarget(id);}
  }).catch(err=>{
   setStatus(err.message,true);
   if(/^HTTP 404\b/.test(err.message)&&err.message.includes('api.github.com/repos/'))$('library-dialog').hidden=false;
