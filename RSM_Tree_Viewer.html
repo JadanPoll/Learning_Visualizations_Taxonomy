@@ -680,9 +680,35 @@ function setStatus(s,error=false){
 function safeHref(u){try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:null}catch{return null}}
 function link(href,label){const e=el('a','',label),u=safeHref(href);if(u){e.href=u;e.target='_blank';e.rel='noopener noreferrer'}else e.textContent=label;return e}
 function title(n){return n.question||n.title||n.label||n.id||'Untitled node'}
+// Resolve compact passage references against the source's existing catalog.
+function resolveResearchLocators(data){
+ const index=new Map(),schemes=new Map();
+ for(const book of data.book_landscaplets||[]){
+  schemes.set(book.source_id,book.page_scheme);
+  for(const row of [...(book.sections||[]),...(book.subsections||[]),...(book.appendices||[])]){
+   if(row.ref==null)continue;
+   const key=book.source_id+'|'+row.ref;
+   // Ambiguous catalog keys must not silently select a different passage.
+   if(index.has(key))index.set(key,null);else index.set(key,row);
+  }
+ }
+ const sources=new Map((data.sources||[]).map(s=>[s.id||s.source_id,s]));
+ function resolve(ref){
+  if(!ref||typeof ref!=='object'||ref.ref==null)return ref;
+  const row=index.get(ref.source_id+'|'+ref.ref);if(!row)return ref;
+  const out={...ref};
+  if(out.section==null&&out.title==null&&row.title)out.section='§'+row.ref+' · '+row.title;
+  if(out.pages==null&&out.printed_page_start==null&&out.start==null&&row.printed_page_start!=null)out.printed_page_start=row.printed_page_start;
+  if(out.page_scheme==null&&out.page_numbering==null&&!out.pages?.kind&&out.printed_page_start!=null)out.page_scheme=schemes.get(ref.source_id)||sources.get(ref.source_id)?.page_scheme;
+  return out;
+ }
+ function records(rows){return Array.isArray(rows)?rows.map(n=>Array.isArray(n.references)?{...n,references:n.references.map(resolve)}:n):rows}
+ return {...data,nodes:records(data.nodes)};
+}
 // One canonical record list. The browser index is a derived projection, not stored questions.
 function normalizeResearch(data){
  if(!data)return data;
+ data=resolveResearchLocators(data);
  const records=Array.isArray(data.nodes)?data.nodes:[];
  const entries=records.filter(n=>n.entry===true);
  if(!entries.length)return data;
