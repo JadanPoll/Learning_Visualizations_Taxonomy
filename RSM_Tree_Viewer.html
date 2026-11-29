@@ -820,7 +820,12 @@ function decodeGitHubBase64(content){
 // In-flight requests share one Promise; no child file is fetched merely
 // because its path appears in the repository's navigation index.
 const repoFileRequests=new Map(),MAX_REPO_FILE_REQUESTS=64;
+ const repoPathAliases=new Map();
+ function aliasKey(r){return [r.owner.toLowerCase(),r.repo.toLowerCase(),r.branch].join('/');}
+ function canonicalPath(r,path){return repoPathAliases.get(aliasKey(r))?.[path]||path;}
+ function domainChildPath(r,source,child){const old=(state.views||[]).find(v=>v.file===source)?.reader_file||source;return canonicalPath(r,old.slice(0,old.lastIndexOf('/')+1)+child+'/domain.json');}
 async function readRepoFile(r,path){
+  path=canonicalPath(r,path);
  const authorized=tokenForRepo(r),key=[r.owner.toLowerCase(),r.repo.toLowerCase(),r.branch||'',authorized?'authenticated':'public',path].join('|');
  const now=Date.now(),ttl=path==='rsm-view.json'?60000:5*60000;
  const cached=repoFileRequests.get(key);
@@ -961,7 +966,7 @@ function isTree(d){return d&&typeof d==='object'&&nodesOf(d).length>0}
 function field(obj,key){if(!key)return undefined;return String(key).split('.').reduce((o,k)=>o==null?undefined:o[k],obj)}
 function simpleLabel(value){if(typeof value!=='string')return String(value??'Untitled');if(/^https?:\/\//.test(value)){try{const u=new URL(value);if(u.hostname==='github.com')return u.pathname.replace(/^\//,'')||'GitHub';if(u.hostname.includes('drive.google.com'))return 'Google Drive';return u.hostname.replace(/^www\./,'')}catch{}}if(!/^[\w./-]+\.json$/.test(value))return /^[\w-]+$/.test(value)?value.replace(/_/g,' '):value;const parts=value.split('/');if(parts.length>1&&parts[parts.length-1]==='domain.json'&&parts[parts.length-2]!=='.'&&parts[parts.length-2]!=='..')return parts[parts.length-2].replace(/_/g,' ');const name=value.split('/').pop().replace(/\.json$/,'');return (value.startsWith('Resources/')?name.replace(/^[A-Za-z][A-Za-z0-9_]*\./,''):name).replace(/_/g,' ')}
 function hashKey(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
-function repoUrl(r,path){return `https://github.com/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.repo)}/blob/${encodeURIComponent(r.branch)}/${encodePath(path)}`}
+function repoUrl(r,path){path=canonicalPath(r,path);return `https://github.com/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.repo)}/blob/${encodeURIComponent(r.branch)}/${encodePath(path)}`}
 function maybeLink(value,r){if(typeof value!=='string')return null;if(safeHref(value))return value;if(/^[\w.\-\/]+\.json$/.test(value)&&!value.includes('..'))return repoUrl(r,value);return null}
 // A structural signal, not a claim to judge the intellectual merit of text.
 // Inspect the *active source record* and its declared projection, not all files.
@@ -1085,7 +1090,7 @@ function mappedView(data,view,r){const spec=view.projection||{},shape=spec.shape
  function walk(container,parent,rule,pointer,depth){if(depth>14)throw Error('Mapping nesting exceeds 14 levels');const value=field(container,rule.path||'');if(value==null)return;
   const items=Array.isArray(value)?value.map((v,i)=>({v,k:i})):value&&typeof value==='object'?Object.entries(value).map(([k,v])=>({v,k})):rule.scalar?[{v:value,k:rule.path||'value'}]:[];
   for(const {v,k} of items){const ptr=pointer+'/'+(rule.path||'').split('.').join('/')+'/'+String(k).replace(/~/g,'~0').replace(/\//g,'~1');const label=(v&&typeof v==='object'?field(v,rule.label_field||'name'):null)||rule.label||((Array.isArray(value)||rule.label_from_value||rule.scalar)?simpleLabel(v):String(k));const rawIdKey=(v&&typeof v==='object'&&(v.id||v.url||field(v,rule.label_field||'name')))|| (typeof v==='string'?v:String(k));const idKey=view.node_identity_paths?.[rawIdKey]||rawIdKey;const description=(v&&typeof v==='object'?(field(v,rule.description_field)||v.description||v.answer||v.why||v.note):'')||'';const childPath=rule.kind==='subdomain'&&typeof v==='string'&&/^[A-Za-z0-9_-]+$/.test(v)?
-    view.file.slice(0,view.file.lastIndexOf('/')+1)+v+'/domain.json':null;
+    domainChildPath(r,view.file,v):null;
    const url=(v&&typeof v==='object'?maybeLink(field(v,rule.url_field||'url'),r):maybeLink(v,r))
     ||(childPath?repoUrl(r,childPath):null);
    const kind=(rule.kind_field&&field(v,rule.kind_field))||rule.kind||'item';
@@ -1596,9 +1601,9 @@ function renderCatalog(){
  const results=$('catalog-results');clear(results);
  const views=state.views,query=$('catalog-search').value.trim().toLowerCase();
  const matches=v=>!query||[v.title,v.short_title,v.file,v.id].some(x=>String(x||'').toLowerCase().includes(query));
- const domain=views.filter(v=>v.file?.startsWith('Domains/')&&v.file.endsWith('/domain.json'));
- const top=domain.filter(v=>v.file.split('/').length===3);
- const sub=domain.filter(v=>v.file.split('/').length>3);
+ const domain=views.filter(v=>v.projection?.root?.kind==='domain');
+ const top=domain.filter(v=>(v.reader_file||v.file).split('/').length===3||((v.reader_file||v.file).split('/').length===2&&!v.file.split('/').pop().replace(/\.json$/,'').includes('.')));
+ const sub=domain.filter(v=>!top.includes(v));
  const projects=views.filter(v=>v.projection?.root?.kind==='project');
  const tacits=views.filter(v=>v.projection?.root?.kind==='tacit_book');
  const other=views.filter(v=>!domain.includes(v)&&!projects.includes(v)&&!tacits.includes(v));
@@ -1807,7 +1812,7 @@ async function tryManifest(r){
    let manifest=await readRepoFile({...r,branch},'rsm-view.json');
    if(manifest.aliases_file)manifest={...manifest,record_aliases:await readRepoFile({...r,branch},manifest.aliases_file)};
    if(Array.isArray(manifest?.library)||(manifest?.mapping_version==='0.1'&&Array.isArray(manifest.views))){
-    r.branch=branch;return normalizeManifest(manifest);
+    r.branch=branch;const normalized=normalizeManifest(manifest);repoPathAliases.set(aliasKey(r),normalized.record_aliases);return normalized;
    }
    throw Error('Unsupported rsm-view.json mapping manifest');
   }catch(err){if(!/^HTTP 404\b/.test(err.message))throw err}
@@ -2059,7 +2064,7 @@ function localJsonReference(url,r){
   const u=new URL(url),bits=u.pathname.split('/').filter(Boolean);
   if(u.hostname==='github.com'&&bits[0]===r.owner&&bits[1]===r.repo&&bits[2]==='blob'&&bits.length>=5){
    const p=bits.slice(4).map(decodeURIComponent).join('/');
-   if(p.endsWith('.json')&&!p.split('/').includes('..'))return p;
+   if(p.endsWith('.json')&&!p.split('/').includes('..'))return canonicalPath(r,p);
   }
  }catch{}
  return null;
@@ -2070,9 +2075,10 @@ function renderReferencedData(host,data,r,openLocal,fieldName='',sourcePath=''){
  if(data==null)return;
  if(typeof data==='string'){
   const address=safeHref(data),repoPath=!address&&/^(?:Resources|Domains|Glossaries|Collections|Project_Ideas|Projects|Practical_Knowledge|Axioms|Thoughts)\/[\w./-]+\.json$/.test(data)&&!data.includes('..')?data:null;
-  const domainChild=fieldName==='children'&&sourcePath.endsWith('/domain.json')&&/^[A-Za-z0-9_-]+$/.test(data)?
-   sourcePath.slice(0,sourcePath.lastIndexOf('/')+1)+data+'/domain.json':null;
-  const internal=repoPath||localJsonReference(address,r)||domainChild;
+  const domainChild=fieldName==='children'&&sourcePath.startsWith('Domains/')&&/^[A-Za-z0-9_-]+$/.test(data)?
+   domainChildPath(r,sourcePath,data):null;
+  const rawPath=repoPath||localJsonReference(address,r)||domainChild;
+   const internal=rawPath?canonicalPath(r,rawPath):null;
   if(internal&&openLocal){
    const open=el('button','reference-inline-link',simpleLabel(data));open.type='button';
    open.title='Read '+internal+' here, without leaving this map';
@@ -2128,13 +2134,13 @@ function mappedChildEntries(data,sourcePath,r){
    let path=localJsonReference(rawHref,r);
    if(!path&&typeof item==='string'){
     if(rule.path==='children'&&/^[A-Za-z0-9_-]+$/.test(item))
-     path=sourcePath.slice(0,sourcePath.lastIndexOf('/')+1)+item+'/domain.json';
+     path=domainChildPath(r,sourcePath,item);
     else if(/^(?:Resources|Domains|Glossaries|Collections|Project_Ideas|Projects|Practical_Knowledge|Axioms|Thoughts)\/[\w./-]+\.json$/.test(item)&&!item.includes('..'))path=item;
    }
    const label=typeof item==='string'?simpleLabel(item):
     field(item,rule.label_field)||item?.name||item?.title||item?.question||item?.label||rule.label||rule.path;
    const entry={label:String(label),kind:rule.kind||rule.path,
-    path:path&&path!==sourcePath?path:null,href:rawHref,raw:item,collection:rule.path};
+    path:path&&canonicalPath(r,path)!==sourcePath?canonicalPath(r,path):null,href:rawHref,raw:item,collection:rule.path};
    entries.push(entry);
   }
  }
