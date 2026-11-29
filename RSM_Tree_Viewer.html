@@ -174,7 +174,7 @@ a{color:var(--blue);overflow-wrap:anywhere}input:not([type=checkbox]):not([type=
     </div>
     <div id="reader-list" class="reader-list"></div>
     <div class="reader-transfer"><p>Export a portable JSON to continue in another browser or ask an LLM what to explore next. The exported file may contain private notes; it is not uploaded automatically.</p>
-      <div class="reader-buttons"><button type="button" id="reader-copy">Copy for LLM</button><button type="button" id="reader-export" class="primary">Export JSON</button><button type="button" id="reader-import">Import JSON</button><input id="reader-file" type="file" accept=".json,application/json" hidden></div>
+      <div class="reader-buttons"><button type="button" id="reader-copy">Copy for LLM</button><button type="button" id="reader-export" class="primary">Export JSON</button><button type="button" id="reader-import">Replace from JSON</button><input id="reader-file" type="file" accept=".json,application/json" hidden></div>
       <div id="reader-message" class="reader-message" role="status" aria-live="polite"></div>
     </div>
   </section>
@@ -357,12 +357,7 @@ function decodeGitHubBase64(content){
 // In-flight requests share one Promise; no child file is fetched merely
 // because its path appears in the repository's navigation index.
 const repoFileRequests=new Map(),MAX_REPO_FILE_REQUESTS=64;
- const repoPathAliases=new Map();
- function aliasKey(r){return [r.owner.toLowerCase(),r.repo.toLowerCase(),r.branch].join('/');}
- function canonicalPath(r,path){return repoPathAliases.get(aliasKey(r))?.[path]||path;}
- function domainChildPath(r,source,child){const old=(state.views||[]).find(v=>v.file===source)?.reader_file||source;return canonicalPath(r,old.slice(0,old.lastIndexOf('/')+1)+child+'/domain.json');}
 async function readRepoFile(r,path){
-  path=canonicalPath(r,path);
  const authorized=tokenForRepo(r),key=[r.owner.toLowerCase(),r.repo.toLowerCase(),r.branch||'',authorized?'authenticated':'public',path].join('|');
  const now=Date.now(),ttl=path==='rsm-view.json'?60000:5*60000;
  const cached=repoFileRequests.get(key);
@@ -503,7 +498,7 @@ function isTree(d){return d&&typeof d==='object'&&nodesOf(d).length>0}
 function field(obj,key){if(!key)return undefined;return String(key).split('.').reduce((o,k)=>o==null?undefined:o[k],obj)}
 function simpleLabel(value){if(typeof value!=='string')return String(value??'Untitled');if(/^https?:\/\//.test(value)){try{const u=new URL(value);if(u.hostname==='github.com')return u.pathname.replace(/^\//,'')||'GitHub';if(u.hostname.includes('drive.google.com'))return 'Google Drive';return u.hostname.replace(/^www\./,'')}catch{}}if(!/^[\w./-]+\.json$/.test(value))return /^[\w-]+$/.test(value)?value.replace(/_/g,' '):value;const parts=value.split('/');if(parts.length>1&&parts[parts.length-1]==='domain.json'&&parts[parts.length-2]!=='.'&&parts[parts.length-2]!=='..')return parts[parts.length-2].replace(/_/g,' ');const name=value.split('/').pop().replace(/(?:\.Survey)?\.json$/,'');return (/^(Resources|Domains|Axioms|Projects)\//.test(value)?name.replace(/^[A-Za-z][A-Za-z0-9_]*\./,''):name).replace(/_/g,' ')}
 function hashKey(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
-function repoUrl(r,path){path=canonicalPath(r,path);return `https://github.com/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.repo)}/blob/${encodeURIComponent(r.branch)}/${encodePath(path)}`}
+function repoUrl(r,path){return `https://github.com/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.repo)}/blob/${encodeURIComponent(r.branch)}/${encodePath(path)}`}
 function maybeLink(value,r){if(typeof value!=='string')return null;if(safeHref(value)){const local=localJsonReference(value,r);return local?repoUrl(r,local):value;}if(r&&/^[\w.\-\/]+\.json$/.test(value)&&!value.includes('..'))return repoUrl(r,value);return null}
 // A structural signal, not a claim to judge the intellectual merit of text.
 // Inspect the *active source record* and its declared projection, not all files.
@@ -626,10 +621,7 @@ function mappedView(data,view,r){const spec=view.projection||{},shape=spec.shape
  const root=add(data,null,rootDef.kind||'subject','/',view.id+':root',rootLabel,field(data,rootDef.description_field)||rootDef.description_fallback_fields?.map(k=>field(data,k)).find(Boolean)||'',source,rootDef);
  function walk(container,parent,rule,pointer,depth){if(depth>14)throw Error('Mapping nesting exceeds 14 levels');const value=field(container,rule.path||'');if(value==null)return;
   const items=Array.isArray(value)?value.map((v,i)=>({v,k:i})):value&&typeof value==='object'?Object.entries(value).map(([k,v])=>({v,k})):rule.scalar?[{v:value,k:rule.path||'value'}]:[];
-  for(const {v,k} of items){const ptr=pointer+'/'+(rule.path||'').split('.').join('/')+'/'+String(k).replace(/~/g,'~0').replace(/\//g,'~1');const label=(v&&typeof v==='object'?field(v,rule.label_field||'name'):null)||rule.label||((Array.isArray(value)||rule.label_from_value||rule.scalar)?simpleLabel(rule.kind==='subdomain'&&typeof v==='string'?view.node_identity_paths?.[v]||v:v):String(k));const rawIdKey=(v&&typeof v==='object'&&(v.id||v.url||field(v,rule.label_field||'name')))|| (typeof v==='string'?v:String(k));const identity=view.node_identity_paths?.[rawIdKey]||rawIdKey;const idKey=rule.kind==='subdomain'&&typeof identity==='string'&&identity.endsWith('/domain.json')?identity.split('/').at(-2):identity;const description=(v&&typeof v==='object'?(field(v,rule.description_field)||v.description||v.answer||v.why||v.note):'')||'';const childPath=rule.kind==='subdomain'&&typeof v==='string'&&/^[A-Za-z0-9_-]+$/.test(v)?
-    domainChildPath(r,view.file,v):null;
-   const url=(v&&typeof v==='object'?maybeLink(field(v,rule.url_field||'url'),r):maybeLink(v,r))
-    ||(childPath?repoUrl(r,childPath):null);
+  for(const {v,k} of items){const ptr=pointer+'/'+(rule.path||'').split('.').join('/')+'/'+String(k).replace(/~/g,'~0').replace(/\//g,'~1');const label=(v&&typeof v==='object'?field(v,rule.label_field||'name'):null)||rule.label||((Array.isArray(value)||rule.label_from_value||rule.scalar)?simpleLabel(v):String(k));const rawIdKey=(v&&typeof v==='object'&&(v.id||v.url||field(v,rule.label_field||'name')))|| (typeof v==='string'?v:String(k));const idKey=rawIdKey;const description=(v&&typeof v==='object'?(field(v,rule.description_field)||v.description||v.answer||v.why||v.note):'')||'';const url=v&&typeof v==='object'?maybeLink(field(v,rule.url_field||'url'),r):maybeLink(v,r);
    const kind=(rule.kind_field&&field(v,rule.kind_field))||rule.kind||'item';
    const n=add(v,parent,kind,ptr,parent+':'+kind+':'+idKey,label,description||rule.description_fallback_fields?.map(k=>field(v,k)).find(Boolean),url,rule);
    if(rule.children_field&&v&&typeof v==='object')walk(v,n,{...rule,path:rule.children_field},ptr,depth+1);
@@ -651,15 +643,6 @@ async function discover(r){const data=await fetchJson(api(r,'git/trees/'+encodeU
 // Ordinary FKEN shelf readers; catalog entries identify content rather than rendering instructions.
 const LIBRARY_PROJECTIONS={"domain-maps":{"shape":"record","root":{"kind":"domain","label_field":"name","description_field":"description","description_fallback_fields":["characterization","goal","rationale","why","centrality_role"]},"collections":[{"path":"children","kind":"subdomain"},{"path":"source_views","kind":"research_view","label_field":"name","description_field":"description","url_field":"url"},{"path":"investigations","kind":"investigation"},{"path":"domainlets","kind":"domain_concept"},{"path":"researchers","kind":"researcher"},{"path":"glossary","kind":"glossary","scalar":true,"label":"Glossary"},{"path":"tacit_probes","kind":"skill_probe"},{"path":"questions","kind":"research_question","kind_field":"kind","label_field":"question","description_field":"answer","url_field":"url"},{"path":"projects","kind":"project_idea","kind_field":"kind","label_field":"name","description_field":"description","url_field":"url"},{"path":"resources","kind":"reference","kind_field":"kind","label_field":"name","description_field":"description","url_field":"url"},{"path":"landscapes","kind":"research_landscape","kind_field":"kind","label_field":"name","description_field":"description","url_field":"url"},{"path":"relationships","kind":"cross_domain_connection","kind_field":"kind","label_field":"name","description_field":"description","url_field":"url"}]},"graphics-stall":{"shape":"record","root":{"kind":"question","label_field":"operative_question","description_field":"stopping_rule"},"collections":[{"path":"candidate_explanations","kind":"hypothesis","label_field":"hypothesis","description_field":"status"},{"path":"discriminating_tests","kind":"experiment","label_field":"test","description_field":"rationale"},{"path":"evidence","kind":"observation","label_field":"observation"},{"path":"unresolved","kind":"open_question"}]},"cool-ai-generating-set":{"shape":"record","root":{"kind":"ai_workflow_basis","label_field":"name","description_field":"description","description_fallback_fields":["goal"]},"collections":[{"path":"generators","kind":"ai_workflow_generator","label_field":"name","description_field":"description","description_fallback_fields":["contract"]},{"path":"orchestration","kind":"ai_workflow_control","label_field":"name","description_field":"description","description_fallback_fields":["contract"]},{"path":"exemplars","kind":"ai_workflow_exemplar","label_field":"title","description_field":"description","description_fallback_fields":["distinct_contact"]},{"path":"questions","kind":"research_question","label_field":"question","description_field":"answer"},{"path":"resources","kind":"reference","label_field":"name","description_field":"description","url_field":"url"}]},"project-landscapes":{"shape":"record","root":{"kind":"project","label_field":"question","description_field":"answer"},"collections":[{"path":"questions","kind":"question","label_field":"question","description_field":"answer","children_field":"questions","collections":[{"path":"resources","kind":"reference"}]},{"path":"resources","kind":"reference"}]},"axiom-problems":{"shape":"record","root":{"kind":"tacit_book","label_field":"name","description_field":"description"},"collections":[{"path":"questions","kind":"skill_probe","label_field":"question","description_field":"answer","children_field":"questions","collections":[{"path":"resources","kind":"reference"}]},{"path":"resources","kind":"reference"},{"path":"glossary","kind":"glossary","scalar":true,"label":"Glossary"}]}};
 function normalizeManifest(manifest){
- // Old path redirects and saved identities share one source of truth.
- const aliases={},legacyFiles={...manifest.legacy_files},nodeIdentityPaths={...manifest.node_identity_paths};
- for(const [old,value] of Object.entries(manifest.record_aliases||{})){
-  const path=typeof value==='string'?value:value.path;
-  if(!path)throw Error('Invalid record alias '+old);
-  aliases[old]=path;
-  if(value?.identity?.includes('view'))legacyFiles[path]=old;
-  if(value?.identity?.includes('node'))nodeIdentityPaths[path]=old;
- }
  const library=Array.isArray(manifest.library)?manifest.library:null;
  const entries=library||manifest.views||[];
  const views=entries.map(view=>{
@@ -677,11 +660,18 @@ function normalizeManifest(manifest){
   }
   return view;
  });
- return {...manifest,mapping_version:manifest.mapping_version||(library?'0.1':undefined),views,record_aliases:aliases,legacy_files:legacyFiles,node_identity_paths:nodeIdentityPaths};
+ return {...manifest,mapping_version:manifest.mapping_version||(library?'0.1':undefined),views};
 }
-function viewList(manifest,paths){if(manifest.mapping_version!=='0.1'||!Array.isArray(manifest.views))throw Error('Unsupported mapping manifest');const views=[];for(const template of manifest.views){if(template.file){views.push(template);continue}if(template.glob){for(const file of paths.filter(p=>globMatch(template.glob,p)&&!(template.exclude||[]).some(ex=>globMatch(ex,p)))){const historical=manifest.legacy_files?.[file]||file;const name=simpleLabel(/(?:\/domain|\/axioms)\.json$/.test(historical)?historical.split('/').slice(-2,-1)[0]:file);views.push({...template,id:template.id+':'+(manifest.legacy_files?.[file]||file),title:template.title+' · '+name,file})}}}return views.map(v=>({...v,reader_file:manifest.legacy_files?.[v.file]||v.file,node_identity_paths:manifest.node_identity_paths||{},aliases:Object.entries(manifest.record_aliases||{}).filter(([from,to])=>to===v.file).map(([from])=>from)}))}
-
-/* A selected question renders ordinary linked records as an expandable outline. */
+function viewList(manifest,paths){
+ if(manifest.mapping_version!=='0.1'||!Array.isArray(manifest.views))throw Error('Unsupported mapping manifest');
+ const views=[];
+ for(const template of manifest.views){
+  if(template.file)views.push(template);
+  else if(template.glob)for(const file of (paths||[]).filter(p=>globMatch(template.glob,p)&&!(template.exclude||[]).some(ex=>globMatch(ex,p))))
+   views.push({...template,id:template.id+':'+file,title:template.title+' · '+simpleLabel(file),file});
+ }
+ return views;
+}
 function makeCuriosityProjection(data,entry){
  const catalogue=data.curiosity_atlas||{};
  const canonical=new Map([...(data.nodes||[]),...(catalogue.entries||[])].map(n=>[n.id,n])),nodes=[],edges=[];
@@ -874,7 +864,7 @@ function hasRecordReader(){return state.activeView?.projection?.shape==='record'
 function readerSurface(){return !!state.tree||hasQuestionBook()||hasRecordReader()}
 function mappedDestination(node){
  if(!node?.url||!state.repo)return null;
- return (state.views||[]).find(v=>v.file&&[v.file,...(v.aliases||[])].some(p=>repoUrl(state.repo,p)===node.url)&&v.id!==state.activeView?.id)||null;
+ return (state.views||[]).find(v=>v.file&&repoUrl(state.repo,v.file)===node.url&&v.id!==state.activeView?.id)||null;
 }
 function bookPickerGroups(views){
  const books=(views||[]).filter(v=>v.projection?.shape==='curiosities');
@@ -946,9 +936,6 @@ function renderKamiEntries(data,results){
    results.append(fold);
   }
  }
- if(state.glossaryMode==='questions'&&(data.redirects?.['set:fieldwork'])){
-  const b=el('button','curiosity-card','People, projects and working examples');b.onclick=()=>openResearchSelection({kind:'set',id:'fieldwork'});results.append(b);
- }
 }
 function renderCuriosityIndex(){
  const data=state.curiosityData?.curiosity_atlas;
@@ -981,43 +968,20 @@ function showCuriosityIndex(open){
  }else if(state.tree){$('collection-title').textContent=state.tree.title||state.currentSource?.title||'Explore';state.detailOpen=true;renderDetail();}
 }
 
-/* A question is a projection over canonical records. Old URLs redirect to their migrated questions. */
-function researchEntryProjection(data,selection,r,view){
- if(!selection)return {tree:makeCuriosityProjection(data,null),title:view.title,originViewId:view.id};
- if(selection.kind==='set'&&data.curiosity_atlas?.redirects?.['set:'+selection.id])return researchEntryProjection(data,{kind:'question',id:data.curiosity_atlas.redirects['set:'+selection.id]},r,view);
- if(selection.kind==='question'){
-  const atlas=data.curiosity_atlas;
-  const canonicalId=atlas?.redirects?.[selection.id]||selection.id;
-  const entry=atlas?.entries?.find(e=>e.id===canonicalId)||(data.nodes||[]).find(n=>n.id===canonicalId);
-  if(!entry){
-   const record=caseSurvey(view)&&(data.nodes||[]).find(n=>n.id===selection.id&&n.kind==='ai_use_case');
-   if(record)return {tree:{...data,root:record.id,nodes:[{...record,parent_id:null}],edges:[],connections:[],relations:[]},title:title(record),originViewId:view.id};
-   throw Error('Unknown curiosity question '+selection.id);
-  }
-  // Redirect old identities to the one canonical record.
-  return {tree:makeCuriosityProjection(data,entry),title:title(entry),originViewId:view.id};
- }
- if(selection.kind==='questions'&&data.curiosity_atlas?.redirects?.['set:questions'])return researchEntryProjection(data,{kind:'question',id:data.curiosity_atlas.redirects['set:questions']},r,view);
- if(selection.kind!=='set')throw Error('Unknown research entry kind');
- if(selection.id!=='all'&&selection.id!=='family')throw Error('Unknown research selection '+selection.id);
- const prefix=view.shared_reader_id==='manufacturing'?'manufacturing':view.id;
- const mapped={...view,id:prefix+'-investigation',
-  title:(data.title||view.title)+' — Complete technical material',
-  projection:{shape:'flat',records:'nodes',
-   fields:{id:'id',label:'question',parent:'parent_id',description:'why'},
-   relations:'relations',exclude_kinds:['frustration_entry']}};
- const records={...data,nodes:[...(data.nodes||[]),...(data.curiosity_atlas?.entries||[]).map(n=>({...n,parent_id:n.parent_id||data.root||data.nodes?.find(x=>!x.parent_id)?.id||null}))]};
- return {tree:mappedView(records,mapped,r),title:mapped.title,originViewId:mapped.id};
+// Every question is opened by its current record ID.
+function researchEntryProjection(data,selection,view){
+ if(!selection)return {tree:makeCuriosityProjection(data,null),title:view.title};
+ const entry=[...(data.curiosity_atlas?.entries||[]),...(data.nodes||[])].find(e=>e.id===selection.id);
+ if(!entry)throw Error('Unknown question '+selection.id);
+ return {tree:makeCuriosityProjection(data,entry),title:title(entry)};
 }
 function openResearchSelection(selection){
  const data=state.curiosityData,view=state.activeView,r=state.repo;
- if(selection?.kind==='questions'&&data?.curiosity_atlas?.redirects?.['set:questions'])selection={kind:'question',id:data.curiosity_atlas.redirects['set:questions']};
- if(selection?.kind==='set'&&data?.curiosity_atlas?.redirects?.['set:'+selection.id])selection={kind:'question',id:data.curiosity_atlas.redirects['set:'+selection.id]};
  if(!data||!view||!r||view.projection?.shape!=='curiosities'){
   setStatus('Research questions are unavailable',true);return;
  }
  try{
-  const projection=researchEntryProjection(data,selection,r,view);
+  const projection=researchEntryProjection(data,selection,view);
   if(!isTree(projection.tree))throw Error('The selected entry has no navigable nodes');
   state.curiosityEntry=selection;
   if(selection){
@@ -1028,7 +992,7 @@ function openResearchSelection(selection){
   state.glossarySelected=null
  }
   openTree(projection.tree,projection.tree.routes?.length?projection.tree:null,projection.title,{type:'github',repo:r.owner+'/'+r.repo,
-   branch:r.branch,file:view.reader_file||view.file,view_id:projection.originViewId,title:projection.title});
+   branch:r.branch,file:view.file,view_id:view.id,title:projection.title});
   state.url=repoUrl(r,view.file);
   updateToolbar();showCuriosityIndex(!selection);
   // Read an authored answer immediately, with the technical routes still on the map.
@@ -1037,7 +1001,6 @@ function openResearchSelection(selection){
   const url=new URL(location.href),params=url.searchParams;
   params.set('view',view.id);
   if(selection?.kind==='question')params.set('curiosity',selection.id);else params.delete('curiosity');
-  if(selection?.kind==='set'||selection?.kind==='questions')params.set('set',selection.kind==='questions'?'questions':selection.id);else params.delete('set');
   params.delete('term');url.hash='';
   try{history.replaceState(null,'',url.toString())}catch{}
   setStatus(selection?'Investigating '+projection.title+' · '+projection.tree.nodes.length+' navigable nodes':'Browse '+(data.curiosity_atlas?.entries?.length||0)+' research questions');
@@ -1062,7 +1025,7 @@ function renderCatalog(){
  const views=state.views,query=$('catalog-search').value.trim().toLowerCase();
  const matches=v=>searchRank(query,[[10,[v.title,v.short_title].join(' ')],[5,[v.file,v.id].join(' ')]])>0;
  const domain=views.filter(v=>v.projection?.root?.kind==='domain');
- const top=domain.filter(v=>(v.reader_file||v.file).split('/').length===3||((v.reader_file||v.file).split('/').length===2&&!v.file.split('/').pop().replace(/\.json$/,'').includes('.')));
+ const top=domain.filter(v=>!v.file.split('/').pop().replace(/\.json$/,'').includes('.'));
  const sub=domain.filter(v=>!top.includes(v));
  const projects=views.filter(v=>v.projection?.root?.kind==='project');
  const tacits=views.filter(v=>v.projection?.root?.kind==='tacit_book');
@@ -1130,21 +1093,6 @@ function openCatalog(){
 }
 
 function updateToolbar(){$('catalog-home').hidden=!state.catalogHome||state.catalogVisible}
-const LEGACY_RESEARCH_VIEWS={
- 'os-questions':{view:'os-curiosities',kind:'questions'},
- 'os-investigation':{view:'os-curiosities',kind:'set',id:'all'},
- 'human-ai-questions':{view:'human-ai-curiosities',kind:'questions'},
- 'human-ai-investigation':{view:'human-ai-curiosities',kind:'set',id:'all'},
- 'human-ai-fieldwork':{view:'human-ai-curiosities',kind:'set',id:'fieldwork'}
-};
-function legacyResearchView(id){
- if(LEGACY_RESEARCH_VIEWS[id])return LEGACY_RESEARCH_VIEWS[id];
- if(id?.startsWith('manufacturing-')&&id!=='manufacturing-curiosities')
-  return {view:'manufacturing-curiosities',kind:'set',id:id==='manufacturing-investigation'?'all':id.slice('manufacturing-'.length)};
- const candidate=(state.views||[]).filter(v=>v.projection?.shape==='curiosities'&&id?.startsWith(v.id+'-')).sort((a,b)=>b.id.length-a.id.length)[0];
- if(candidate){const suffix=id.slice(candidate.id.length+1);return {view:candidate.id,kind:'set',id:suffix==='investigation'?'all':suffix};}
- return null;
-}
 async function loadMapped(r,view){
  const navigationBefore=navigationSnapshot();
  setStatus('Opening '+view.title+'…');
@@ -1181,15 +1129,10 @@ async function loadMapped(r,view){
  }
  const query=new URLSearchParams(location.search),wanted=query.get('view')||'';
  const switching=!!state.activeView&&state.activeView.id!==view.id;
- const legacy=legacyResearchView(wanted);
- // URL selection belongs to its own view, never the previously selected topic.
- const urlBelongsToView=!wanted||wanted===view.id||legacy?.view===view.id;
- let selection=hasAtlas&&urlBelongsToView?(legacy||
-  (query.get('set')?query.get('set')==='questions'?{kind:'questions'}:{kind:'set',id:query.get('set')}:
-  query.get('curiosity')?{kind:'question',id:query.get('curiosity')}:null)):null;
- if(selection?.kind==='questions'&&data.curiosity_atlas?.redirects?.['set:questions'])selection={kind:'question',id:data.curiosity_atlas.redirects['set:questions']};
- if(selection?.kind==='set'&&data.curiosity_atlas?.redirects?.['set:'+selection.id])selection={kind:'question',id:data.curiosity_atlas.redirects['set:'+selection.id]};
- const projected=hasAtlas?researchEntryProjection(data,selection,r,view):null;
+ const urlBelongsToView=!wanted||wanted===view.id;
+ const requested=query.get('curiosity');
+ const selection=hasAtlas&&urlBelongsToView&&requested?{kind:'question',id:requested}:null;
+ const projected=hasAtlas?researchEntryProjection(data,selection,view):null;
  const tree=projected?projected.tree:mappedView(data,view,r);
  if(!isTree(tree))throw Error('No navigable items in '+view.file);
  let guide=hasAtlas&&data.routes?.length?data:null;
@@ -1208,7 +1151,7 @@ async function loadMapped(r,view){
  closeCatalog();
  state.activeView=view;state.url=repoUrl(r,view.file);state.repo=r;
  openTree(tree,guide,projected?.title||view.title,{type:'github',repo:r.owner+'/'+r.repo,
-  branch:r.branch,file:view.reader_file||view.file,view_id:projected?.originViewId||view.id,title:projected?.title||view.title});
+  branch:r.branch,file:view.file,view_id:view.id,title:projected?.title||view.title});
  if(caseSurvey(view)&&!selection)state.glossaryMode='cases';else if(state.glossaryMode==='cases'&&!caseSurvey(view))state.glossaryMode='questions';
  updateToolbar();
  const selectedTerm=hasAtlas&&!switching?query.get('term'):null;
@@ -1231,7 +1174,6 @@ async function loadMapped(r,view){
  params.set('repo',`https://github.com/${r.owner}/${r.repo}`);
  params.set('view',view.id);
  if(selection?.kind==='question')params.set('curiosity',selection.id);else params.delete('curiosity');
- if(selection?.kind==='set'||selection?.kind==='questions')params.set('set',selection.kind==='questions'?'questions':selection.id);else params.delete('set');
  if(switching||!state.glossarySelected)params.delete('term');
  try{history.replaceState(null,'','?'+params.toString()+(switching?'':location.hash||''))}catch{}
  $('choices').value=view.id;
@@ -1249,9 +1191,8 @@ async function tryManifest(r){
  for(const branch of candidates){
   try{
    let manifest=await readRepoFile({...r,branch},'rsm-view.json');
-   if(manifest.aliases_file)manifest={...manifest,record_aliases:await readRepoFile({...r,branch},manifest.aliases_file)};
    if(Array.isArray(manifest?.library)||(manifest?.mapping_version==='0.1'&&Array.isArray(manifest.views))){
-    r.branch=branch;const normalized=normalizeManifest(manifest);repoPathAliases.set(aliasKey(r),normalized.record_aliases);return normalized;
+    r.branch=branch;return normalizeManifest(manifest);
    }
    throw Error('Unsupported rsm-view.json mapping manifest');
   }catch(err){if(!/^HTTP 404\b/.test(err.message))throw err}
@@ -1292,16 +1233,15 @@ async function loadSource(raw){
     views=viewList({...manifest,views:manifest.views.filter(v=>v.file)},null);
    }
   }else views=viewList(manifest,null);
-  const direct=r.path?.endsWith('.json')&&!r.path.endsWith('rsm-view.json')?views.find(v=>v.file===r.path||v.aliases?.includes(r.path)||v.reader_file===r.path):null;
-  if(!direct&&r.path?.endsWith('.json')&&!r.path.endsWith('rsm-view.json')){setChoices([],false);await loadPath(r,manifest.record_aliases?.[r.path]||r.path);return}
+  const direct=r.path?.endsWith('.json')&&!r.path.endsWith('rsm-view.json')?views.find(v=>v.file===r.path):null;
+  if(!direct&&r.path?.endsWith('.json')&&!r.path.endsWith('rsm-view.json')){setChoices([],false);await loadPath(r,r.path);return}
   const filtered=r.path&&!direct?views.filter(v=>v.file.startsWith(r.path.replace(/\/$/,'')+'/')):views;
   state.repo=r;state.views=filtered.length?filtered:views;state.activeView=null;
   state.catalogHome=manifest.home||null;
   if(!state.views.length)throw Error('Mapping manifest has no files to display');
   setChoices(state.views,true);
   const wanted=new URLSearchParams(location.search).get('view');
-  const alias=legacyResearchView(wanted)?.view;
-  const selected=direct||state.views.find(v=>v.id===wanted)||state.views.find(v=>v.id===alias)||state.views[0];
+  const selected=direct||state.views.find(v=>v.id===wanted)||state.views[0];
   if(state.catalogHome&&!wanted&&!r.path){openCatalog();return}
   $('choices').value=selected.id;await loadMapped(r,selected);return;
  }
@@ -1348,7 +1288,7 @@ function navigationIdentity(s){
  if(s.catalogVisible)return root+':catalog';
  let u;try{u=new URL(s.href)}catch{}
  return root+':'+(s.activeView?.id||s.source?.view_id||s.source?.file||'')+':'+
-  (u?.searchParams.get('curiosity')||'')+':'+(u?.searchParams.get('set')||'');
+  (u?.searchParams.get('curiosity')||'');
 }
 function updateNavigationControls(){
  $('history-back').disabled=navigationCursor<=0;
@@ -1410,9 +1350,7 @@ function navigateHistory(delta){
 }
 $('history-back').onclick=()=>navigateHistory(-1);
 $('history-forward').onclick=()=>navigateHistory(1);
-function canonicalRecordId(id){return state.curiosityData?.curiosity_atlas?.redirects?.[id]||id}
 function select(id){
- id=state.index.has(id)?id:canonicalRecordId(id);
  if(!state.index.has(id))return;
  state.selected=id;state.detailOpen=true;
  activity('Inspecting '+title(state.index.get(id)));
@@ -1444,15 +1382,10 @@ function kamiFileUrl(source){
  return 'https://web.kamihq.com/web/viewer.html?state='+encodeURIComponent(JSON.stringify({ids:[id],action:'open'}));
 }
 function openResearchTarget(id){
- id=canonicalRecordId(id);
  if(state.index.has(id)){if(hasQuestionBook()&&!$('curiosity-index').hidden)showCuriosityIndex(false);select(id);return}
- const data=state.curiosityData,origin=state.selected;
- if(!state.repo||!data){setStatus('Research source unavailable',true);return}
- if(data.curiosity_atlas?.entries?.some(x=>x.id===id)){openCuriosityEntry(id);return}
- if(data.curiosity_atlas?.redirects?.['set:questions']&&(data.nodes||[]).some(x=>x.id===id)){openCuriosityEntry(id);return}
- openResearchSelection({kind:'set',id:'all'});
- if(state.index.has(id)){select(id);activity('Opened linked research '+id)}
- else setStatus('Destination research record is absent: '+id,true);
+ const data=state.curiosityData;
+ if(data&&[...(data.curiosity_atlas?.entries||[]),...(data.nodes||[])].some(n=>n.id===id)){openCuriosityEntry(id);return}
+ setStatus('Destination research record is absent: '+id,true);
 }
 // Resolve canonical resource JSON into a readable, on-demand inspector view.
 function localJsonReference(url,r){
@@ -1461,7 +1394,7 @@ function localJsonReference(url,r){
   const u=new URL(url),bits=u.pathname.split('/').filter(Boolean);
   if(u.hostname==='github.com'&&bits[0]?.toLowerCase()===r.owner.toLowerCase()&&bits[1]?.toLowerCase()===r.repo.toLowerCase()&&bits[2]==='blob'&&bits[3]===r.branch&&bits.length>=5){
    const p=bits.slice(4).map(decodeURIComponent).join('/');
-   if(p.endsWith('.json')&&!p.split('/').includes('..'))return canonicalPath(r,p);
+   if(p.endsWith('.json')&&!p.split('/').includes('..'))return p;
   }
  }catch{}
  return null;
@@ -1471,7 +1404,7 @@ function resourceHeading(k){return k.replace(/_/g,' ').replace(/([a-z])([A-Z])/g
 function renderReferencedData(host,data,r,openLocal,fieldName='',sourcePath=''){
  if(data==null)return;
  if(typeof data==='string'){
-  const url=safeHref(data),path=r&&(localJsonReference(url,r)||(/^[\w./-]+\.json$/.test(data)&&!data.startsWith('/')&&!data.split('/').includes('..')?canonicalPath(r,data.includes('/')?data:sourcePath.slice(0,sourcePath.lastIndexOf('/')+1)+data):null));
+  const url=safeHref(data),path=r&&(localJsonReference(url,r)||(/^[\w./-]+\.json$/.test(data)&&!data.startsWith('/')&&!data.split('/').includes('..')?(data.includes('/')?data:sourcePath.slice(0,sourcePath.lastIndexOf('/')+1)+data):null));
   if(path&&openLocal){const b=el('button','reference-inline-link',simpleLabel(data));b.onclick=()=>openLocal(path,host);host.append(b)}
   else host.append(url?link(url,data):path?link(repoUrl(r,path),simpleLabel(data)):el('span','',data));
   return;
@@ -1841,58 +1774,12 @@ const READER_STORE='knowledgeTreeReaderStateV1',READER_FORMAT='knowledge-tree-re
 let readerEntries=new Map(),readerStoreError='';
 function readerSourceKey(o){
  if(!o)return '';
- if(o.type==='github'){
-  const canonical={
-   'Investigations/manufacturing-orientation/investigation.json':'manufacturing-investigation',
-   'Investigations/operating-systems/investigation.json':'os-investigation',
-   'Investigations/human-ai-symbiosis/investigation.json':'human-ai-investigation',
-   'Investigations/digital-hardware-design/investigation.json':'digital-hardware-investigation'
-  };
-  const identity=o.view_id==='os-questions'||o.view_id==='human-ai-questions'?
-   o.view_id:(canonical[o.file]||o.view_id||'');
-  return 'github:'+o.repo+'|'+(o.file||'')+'|'+identity;
- }
+ if(o.type==='github')return 'github:'+o.repo.toLowerCase()+'|'+(o.file||'');
  if(o.type==='url')return 'url:'+o.url;
  return 'local:'+(o.file||'')+':'+(o.size||0);
 }
 function readerKey(origin,id){return JSON.stringify([readerSourceKey(origin),String(id)])}
-function legacyReaderKeys(id){
- const o=state.currentSource;
- if(o?.type!=='github')return [];
- const keys=[];
- const redirects=state.curiosityData?.curiosity_atlas?.redirects||{};
- for(const [prior,current] of Object.entries(redirects)){
-  if(current===id&&!prior.startsWith('set:'))keys.push(readerKey(o,prior));
-  if(prior.startsWith('set:')&&state.activeView){const prefix=state.activeView.shared_reader_id==='manufacturing'?'manufacturing':state.activeView.id;
-   keys.push(readerKey({...o,view_id:prefix+'-'+prior.slice(4)},id));}
- }
- function candidate(file,view_id){keys.push(readerKey({...o,file,view_id},id))}
- if(o.file==='Investigations/operating-systems/investigation.json'){
-  if(id.startsWith('OS-Q')||id==='OS-00'){
-   candidate('Investigations/operating-systems/question_tree.json','os-questions');
-   candidate(o.file,'os-questions');
-  }else candidate(o.file,'os-investigation');
- }
- if(o.file==='Investigations/human-ai-symbiosis/investigation.json'){
-  if(id.startsWith('FW-')){
-   candidate('Investigations/human-ai-symbiosis/fieldwork.json','human-ai-fieldwork');
-   candidate(o.file,'human-ai-fieldwork');
-  }else if(id.startsWith('HAI-Q')||id==='HAI-00'){
-   candidate('Investigations/human-ai-symbiosis/question_tree.json','human-ai-questions');
-   candidate(o.file,'human-ai-questions');
-  }else candidate(o.file,'human-ai-investigation');
- }
- return [...new Set(keys)];
-}
-function readerFor(id){
- const direct=readerEntries.get(readerKey(state.currentSource,id));
- if(direct)return direct;
- for(const key of legacyReaderKeys(id)){
-  const saved=readerEntries.get(key);
-  if(saved)return saved;
- }
- return null;
-}
+function readerFor(id){return readerEntries.get(readerKey(state.currentSource,id))||null}
 function readerCount(){return [...readerEntries.values()].filter(x=>x.interested||x.note).length}
 function readerUpdateCount(){$('reader-count').textContent=readerCount()?' '+readerCount():''}
 function readerValidate(x){
@@ -1931,9 +1818,7 @@ function readerSave(id,interest,note){
  if(!state.currentSource||!state.index.has(id))return false;
  if(readerStoreError){readerMessage('Saved annotations are unreadable. Import a backup to repair before making changes.',true);return false}
  const next=new Map(readerEntries),k=readerKey(state.currentSource,id);
- const aliases=legacyReaderKeys(id).filter(key=>key!==k);
- const prior=next.get(k)||aliases.map(key=>next.get(key)).find(Boolean)||null;
- for(const alias of aliases){const old=next.get(alias);if(!old?.note||old.note===prior?.note)next.delete(alias);}
+ const prior=next.get(k)||null;
  const entry={...readerCapture(id),...prior,node_id:id,origin:{...state.currentSource},
   interested:interest,note,updated_at:new Date().toISOString()};
  if(!entry.interested&&!entry.note)next.delete(k);else next.set(k,entry);
@@ -2031,7 +1916,7 @@ function renderReaderDetail(box,n,actionHost=box){
 function readerJump(entry){
  const key=readerSourceKey(entry.origin);
  if(key===readerSourceKey(state.currentSource)){
-  const id=canonicalRecordId(entry.node_id);
+  const id=entry.node_id;
   if(state.index.has(id)){ $('reader-dialog').hidden=true;if(hasQuestionBook()&&!$('curiosity-index').hidden)showCuriosityIndex(false);select(id);return; }
   if(state.curiosityData?.curiosity_atlas?.entries?.some(n=>n.id===id)||state.curiosityData?.nodes?.some(n=>n.id===id)){
    $('reader-dialog').hidden=true;openResearchTarget(id);return;
@@ -2134,11 +2019,9 @@ async function readerImport(file){
   throw Error('Not a Knowledge Tree reader-state v1 export');
  const incoming=new Map();
  for(const x of obj.entries){if(!readerValidate(x))throw Error('Invalid saved annotation');if(x.interested||x.note)incoming.set(readerKey(x.origin,x.node_id),x)}
- const overlap=[...incoming.keys()].filter(k=>readerEntries.has(k)).length;
- if(!confirm('Import '+incoming.size+' saved interests/notes? '+overlap+' matching records will be replaced; unrelated saved items stay.'))return;
- const next=new Map(readerEntries);for(const [k,x] of incoming)next.set(k,x);
- readerWrite(next);refreshKamiReaderControls();readerList();
- readerMessage('Imported '+incoming.size+' records. '+overlap+' matching records were updated.');
+ if(!confirm('Replace all '+readerEntries.size+' saved interests/notes with the '+incoming.size+' records in this export? Export your current records first if needed.'))return;
+ readerWrite(incoming);refreshKamiReaderControls();readerList();
+ readerMessage('Imported '+incoming.size+' records, replacing the previous saved collection.');
 }
 
 const activityHistory=[];
@@ -2315,12 +2198,12 @@ Promise.resolve(window.__viewerVersionRedirect).then(didRedirect=>{
  if(window.__viewerVersionError)activity(window.__viewerVersionError,'error');
  renderRecentRepos();
  const params=new URLSearchParams(location.search);
- const source=params.get('repo')||params.get('url')||(recentRepoList()[0]?'https://github.com/'+recentRepoList()[0]:'https://github.com/JadanPoll/Kami_Uploads_RSM_Tree');
+ const source=params.get('repo')||params.get('url')||(recentRepoList()[0]?'https://github.com/'+recentRepoList()[0]:'https://github.com/JadanPoll/FKEN.Kami_Library');
  $('source').value=source;
  const requestedHash=location.hash;
  loadSource(source).then(()=>{
   const match=requestedHash.match(/^#node=(.+)$/);
-  if(match){const id=canonicalRecordId(decodeURIComponent(match[1]));if(state.index.has(id))select(id);else if(state.curiosityData?.curiosity_atlas?.entries?.some(n=>n.id===id)||state.curiosityData?.nodes?.some(n=>n.id===id))openResearchTarget(id);}
+  if(match){const id=decodeURIComponent(match[1]);if(state.index.has(id))select(id);else if(state.curiosityData?.curiosity_atlas?.entries?.some(n=>n.id===id)||state.curiosityData?.nodes?.some(n=>n.id===id))openResearchTarget(id);}
  }).catch(err=>{
   setStatus(err.message,true);
   if(/^HTTP 404\b/.test(err.message)&&err.message.includes('api.github.com/repos/'))$('library-dialog').hidden=false;
