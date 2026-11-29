@@ -72,6 +72,7 @@ a{color:var(--blue);overflow-wrap:anywhere}input:not([type=checkbox]):not([type=
 .loader{display:grid;gap:8px;margin:12px 0}.loader #source,.loader button,.loader .local-button,#choices{width:100%}.local-button{text-align:center;cursor:pointer;border:1px solid var(--line);padding:10px;border-radius:7px}.library-label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px}.library-explainer{font-size:12px;color:var(--muted);margin-top:16px}
 .reader-filter{display:flex;align-items:center;gap:10px;margin-top:13px}.reader-filter input{flex:1;width:100%}.reader-list{display:grid;gap:8px;max-height:48vh;overflow:auto;margin:10px 0}.reader-group{border:1px solid var(--line);border-radius:8px}.reader-group>summary{display:flex;justify-content:space-between;gap:6px;padding:10px 12px;background:#f6f7f8;font-size:14px}.reader-group>summary small{color:var(--muted)}.reader-group-body{padding:8px;display:grid;gap:7px}.reader-entry{display:flex;gap:10px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:6px}.reader-text{flex:1;min-width:0}.reader-entry strong{font-size:14px}.reader-entry small{display:block;font-size:12px;color:var(--muted);margin:4px 0}.reader-entry p{white-space:pre-wrap;font-size:13px}.reader-controls,.reader-buttons{display:flex;flex-wrap:wrap;gap:6px}.reader-controls button,.reader-buttons button{font-size:13px}.reader-note-preview{font-size:13px}.reader-transfer{border-top:1px solid var(--line);padding-top:12px}.reader-transfer p,.reader-message{font-size:12px;color:var(--muted)}.reader-message.error{color:#a53f2c}
 @media(max-width:600px){.top{padding:8px 10px;gap:6px}.top h1{font-size:16px}.top-actions{gap:4px}.top-actions button{padding:6px 8px;font-size:12px}.reading-pane,.curiosity-index{padding-left:14px;padding-right:14px}.detail{--reading-indent:8px}.reader-dialog{padding:0;place-items:end center}.reader-dialog>section{border-radius:14px 14px 0 0;max-height:94dvh}.reader-entry{flex-wrap:wrap}.reader-text{flex-basis:100%}}
+ .domain-heading{display:flex;align-items:center;gap:10px;min-width:0}.domain-heading:has(select:not([hidden])) h2{display:none}.domain-heading select{font-size:22px;font-weight:500;border:0;padding:6px 24px 6px 0;max-width:100%;background:white;margin:0 0 5px}.icon-button{font-size:24px;line-height:1;border:0;min-width:40px;padding:4px}.input-row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}.input-row input:not([type=checkbox]){flex:1;min-width:140px}.input-row button,.input-row label{width:auto!important;flex:none}.input-row .local-button{font-size:14px}#recent-repos,#library-search{width:100%;margin:8px 0}#library-results{max-height:55vh;overflow:auto}#library-results .curiosity-card[aria-current=true]{font-weight:650;background:#f3f5f7}#library-settings,#private-repo-access,#manual-token{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}#library-status{color:#953f22;font-size:13px;overflow-wrap:anywhere}#library-settings summary{font-size:14px;color:var(--muted)}
 </style></head>
 <body class="atlas-shell">
 <header class="top">
@@ -82,7 +83,7 @@ a{color:var(--blue);overflow-wrap:anywhere}input:not([type=checkbox]):not([type=
 <main class="journey" id="view">
  <section id="curiosity-index" class="curiosity-index" hidden>
   <div class="curiosity-index-heading">
-   <h2 id="collection-title">Contents</h2>
+   <div class="domain-heading"><h2 id="collection-title">Contents</h2><select id="domain-swap" aria-label="Switch domain" hidden></select></div>
    <input id="curiosity-search" type="search" placeholder="Search questions, resources and concepts" autocomplete="off">
    <p id="curiosity-match-count"></p>
   </div>
@@ -91,31 +92,27 @@ a{color:var(--blue);overflow-wrap:anywhere}input:not([type=checkbox]):not([type=
  <section class="reading-pane"><section id="detail" class="detail" hidden></section></section>
 </main>
 <div id="library-dialog" class="reader-dialog" hidden><section role="dialog" aria-modal="true" aria-labelledby="library-title">
-  <div class="reader-top"><div><h2 id="library-title">Your library</h2><p class="muted">Pick a topic or bring your own GitHub tree.</p></div><button id="library-close" type="button">Close</button></div>
-  <form class="loader" id="loadForm"><label for="source" class="tiny">GitHub repository or JSON URL</label><input id="source" type="text" spellcheck="false" placeholder="https://github.com/…"><button type="submit" class="primary">Open</button>
-    <label for="local" class="smallbtn local-button">Choose JSON file</label><input id="local" type="file" accept=".json,application/json" class="hidden">
-    <button id="addRef" type="button" title="Add a reference guide to a local tree">Add references</button><input id="localRef" type="file" accept=".json,application/json" class="hidden"></form>
-  <div class="tiny muted" style="margin:7px 0 4px">Previously opened repositories (saved on this device)</div>
-  <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
-    <select id="recent-repos" aria-label="Previously opened repositories" style="flex:1;min-width:180px"><option value="">Choose a previous repository…</option></select>
-  </div>
-  <details id="private-repo-access" style="margin:12px 0;padding:10px 12px;border:1px solid #d5e2ed;border-radius:11px;background:#f8fbfd">
-    <summary style="font-size:14px;font-weight:650">Private GitHub repository (read-only access)</summary>
-    <p class="tiny muted">Use a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">fine-grained GitHub token</a> restricted to the repository, with <strong>Contents: read-only</strong>. It is sent only to api.github.com and never appears in URLs. When Remember is enabled, the token is stored <strong>unencrypted</strong> in this browser for up to 24 hours. Use a repository-limited, read-only token on a device and viewer host you trust; Forget token removes the saved copy.</p>
-    <label for="github-read-token" class="library-label">Token (leave blank after unlocking)</label>
-    <input id="github-read-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" style="width:100%;max-width:100%;margin:4px 0 8px">
-    <label class="tiny" style="display:flex;align-items:center;gap:7px;margin-bottom:9px">
-      <input id="private-repo-remember" type="checkbox" checked>
-      Remember this read-only token for 24 hours on this device
-    </label>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <button type="button" id="private-repo-open" class="primary">Unlock and open</button>
-      <button type="button" id="private-repo-forget">Forget token</button>
-      <span class="tiny muted" id="private-repo-status" role="status">Not unlocked</span>
-    </div>
+ <div class="reader-top"><h2 id="library-title">Library</h2><button id="library-close" class="icon-button" aria-label="Close library" title="Close">×</button></div>
+ <select id="recent-repos" aria-label="Switch repository"></select>
+ <input id="library-search" type="search" placeholder="Find a collection" aria-label="Find a collection">
+ <div id="library-status" role="status" hidden></div>
+ <div id="library-results"></div>
+ <details id="library-settings"><summary>Repository settings</summary>
+  <form class="loader" id="loadForm">
+   <label for="source" class="tiny">GitHub repository or JSON URL</label>
+   <div class="input-row"><input id="source" type="text" spellcheck="false" placeholder="https://github.com/…"><button type="submit">Open</button></div>
+  </form>
+  <div class="input-row"><label for="local" class="local-button">Open JSON file</label><input id="local" type="file" accept=".json,application/json" hidden>
+   <button id="addRef" type="button">Add reference file</button><input id="localRef" type="file" accept=".json,application/json" hidden></div>
+  <details id="private-repo-access"><summary>Private repository access</summary>
+   <div class="input-row"><button id="private-repo-open" type="button" class="primary">Paste token &amp; unlock</button><button id="private-repo-forget" type="button">Forget token</button></div>
+   <label class="tiny"><input id="private-repo-remember" type="checkbox" checked> Remember for 24 hours (unencrypted on this device)</label>
+   <p id="private-repo-status" class="tiny" role="status">Not unlocked</p>
+   <details id="manual-token"><summary>Enter token manually</summary><form id="token-form" class="input-row"><input id="github-read-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub token"><button type="submit">Unlock</button></form></details>
+   <p class="tiny muted">Use a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">fine-grained token</a> restricted to this repository, with Contents read-only permission. Sent only to GitHub's API.</p>
   </details>
-  
-  <input id="library-search" type="search" placeholder="Find a collection" aria-label="Find a collection"><div id="library-results"></div><details><summary>Diagnostics</summary><button id="activity-copy" type="button">Copy diagnostics</button><pre id="diagnostics"></pre></details>
+  <details><summary>Diagnostics</summary><button id="activity-copy" type="button">Copy diagnostics</button><pre id="diagnostics"></pre></details>
+ </details>
 </section></div>
 
 <div id="reader-dialog" class="reader-dialog" hidden>
@@ -140,6 +137,7 @@ function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className
 function clear(node){node.replaceChildren()}
 function setStatus(s,error=false){
  $('status').textContent=s;$('status').hidden=!error;
+ $('library-status').textContent=s;$('library-status').hidden=!error;
  if(s)activity(String(s),error?'error':'info');
 }
 function safeHref(u){try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:null}catch{return null}}
@@ -211,7 +209,7 @@ function githubTokenKey(repo){return GITHUB_READ_TOKEN_STORE+repo.toLowerCase()}
 function setGitHubReadToken(input){
  const token=String(input||'').trim();
  if(!token)throw Error('Enter a GitHub fine-grained read-only token');
- if(!/^[A-Za-z0-9_]+$/.test(token))throw Error('Token format is invalid; paste the token alone, not a URL or command');
+ if(!/^github_pat_[A-Za-z0-9_]{20,}$/.test(token))throw Error('Clipboard does not contain a valid-looking fine-grained GitHub token (github_pat_…).');
  const source=parseGithub($('source').value);
  if(source.directUrl||!source.owner||!source.repo)throw Error('Choose a GitHub repository before unlocking it');
  githubReadToken=token;
@@ -265,14 +263,11 @@ function recentRepoList(){
  }catch{return []}
 }
 function renderRecentRepos(){
- const list=$('recent-repos');list.replaceChildren();
- const intro=document.createElement('option');intro.value='';intro.textContent='Choose a previous repository…';list.append(intro);
- for(const name of recentRepoList()){
-  const opt=document.createElement('option');opt.value=name;opt.textContent=name;list.append(opt);
- }
- if(recentRepoList().length){
-  const clear=document.createElement('option');clear.value='__clear__';clear.textContent='Clear recent list…';list.append(clear);
- }
+ const list=$('recent-repos');clear(list);
+ const names=[...new Set([...(state.repo?[state.repo.owner+'/'+state.repo.repo]:[]),...recentRepoList(),'JadanPoll/FKEN.Kami_Library','JadanPoll/FKEN.Ecosystem','JadanPoll/FKEN.REA_CaseStudies'])];
+ for(const name of names){const o=el('option','',name.split('/').at(-1));o.value=name;list.append(o)}
+ const add=el('option','','＋ Add repository…');add.value='__add__';list.append(add);
+ if(state.repo)list.value=state.repo.owner+'/'+state.repo.repo;
 }
 function rememberRecentRepo(r){
  if(!r?.owner||!r?.repo)return;
@@ -727,15 +722,22 @@ function showCuriosityIndex(open){
  $('curiosity-index').hidden=!open;
  $('view').classList.toggle('question-browse-mode',open);
  $('detail').hidden=open;
- if(open){$('collection-title').textContent=state.activeView?.title||state.tree?.title||'Contents';renderCuriosityIndex()}
+ if(open){$('collection-title').textContent=state.activeView?.title||state.tree?.title||'Contents';renderDomainSwap();renderCuriosityIndex()}
+}
+function renderDomainSwap(){
+ const picker=$('domain-swap');clear(picker);
+ for(const v of state.views||[]){const o=el('option','',v.short_title||v.title);o.value=v.id;picker.append(o)}
+ picker.hidden=(state.views||[]).length<2;
+ if(state.activeView)picker.value=state.activeView.id;
 }
 function renderLibrary(){
+ renderDomainSwap();renderRecentRepos();
  const host=$('library-results');clear(host);
  const q=$('library-search').value.trim();
  const views=(state.views||[]).map(v=>[v,searchRank(q,[[10,v.title],[5,v.file]])]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
- for(const [v] of views){const b=el('button','curiosity-card',v.title);b.onclick=()=>loadMapped(state.repo,v).then(()=>$('library-dialog').hidden=true).catch(e=>setStatus(e.message,true));host.append(b)}
+ for(const [v] of views){const b=el('button','curiosity-card',v.title);b.setAttribute('aria-current',String(state.activeView?.id===v.id));b.onclick=()=>loadMapped(state.repo,v).then(()=>$('library-dialog').hidden=true).catch(e=>setStatus(e.message,true));host.append(b)}
 }
-function openLibrary(){renderLibrary();$('library-dialog').hidden=false}
+function openLibrary(){renderLibrary();$('library-dialog').hidden=false;if(state.repo)$('source').value='https://github.com/'+state.repo.owner+'/'+state.repo.repo}
 function updateURL(id=null,term=null){
  const r=state.repo,v=state.activeView;if(!r&&!state.url)return;
  const u=new URL(location.href);u.search='';
@@ -1455,28 +1457,50 @@ $('reader-file').onchange=async e=>{
 readerLoad();
 
 async function openLibrarySource(){
- const typed=$('github-read-token').value.trim();
- if(typed)setGitHubReadToken(typed);
  const source=parseGithub($('source').value);
  await loadSource($('source').value);
- if(typed){
-  if($('private-repo-remember').checked)rememberGitHubReadToken();
-  else try{localStorage.removeItem(githubTokenKey(githubReadRepo))}catch{}
-  $('github-read-token').value='';
- }
  $('library-dialog').hidden=!!(source.path||source.directUrl);
  renderLibrary();
 }
 $('loadForm').addEventListener('submit',async e=>{e.preventDefault();try{await openLibrarySource()}catch(err){setStatus(err.message,true)}});
-$('private-repo-open').onclick=()=>openLibrarySource().catch(err=>setStatus(err.message,true));
-$('recent-repos').onchange=async e=>{
- if(!e.target.value)return;
- if(e.target.value==='__clear__'){
-  try{localStorage.removeItem(RECENT_REPOS_STORE)}catch{}
-  renderRecentRepos();return;
+async function unlockToken(token){
+ const status=$('private-repo-status');
+ try{
+  setGitHubReadToken(token);
+  $('github-read-token').value='';
+  await loadSource($('source').value);
+  if($('private-repo-remember').checked)rememberGitHubReadToken();
+  else try{localStorage.removeItem(githubTokenKey(githubReadRepo))}catch{}
+  $('manual-token').open=false;renderLibrary();
+ }catch(error){
+  githubReadToken=null;githubReadRepo=null;githubReadExpiresAt=0;
+  $('github-read-token').value='';
+  status.textContent=error.message;setStatus(error.message,true);
  }
+}
+$('private-repo-open').onclick=async()=>{
+ try{
+  if(!navigator.clipboard?.readText)throw Error('Clipboard access unavailable');
+  const token=await navigator.clipboard.readText();
+  if(!/^github_pat_[A-Za-z0-9_]{20,}$/.test(token.trim())){ $('private-repo-status').textContent='Clipboard does not contain a fine-grained GitHub token (github_pat_…).';return}
+  await unlockToken(token);
+ }catch{
+  $('private-repo-status').textContent='Clipboard access was denied. Paste your token manually below.';
+  $('manual-token').open=true;$('github-read-token').focus();
+ }
+};
+$('token-form').onsubmit=e=>{e.preventDefault();unlockToken($('github-read-token').value)};
+$('recent-repos').onchange=async e=>{
+ if(e.target.value==='__add__'){$('library-settings').open=true;$('source').value='';$('source').focus();return}
  $('source').value='https://github.com/'+e.target.value;
- try{await openLibrarySource()}catch(error){setStatus(error.message,true)}
+ try{await openLibrarySource()}catch(error){setStatus(error.message,true);$('library-settings').open=true;$('private-repo-access').open=true}
+};
+$('domain-swap').onchange=async e=>{
+ const view=state.views?.find(v=>v.id===e.target.value);if(!view)return;
+ e.target.disabled=true;
+ try{await loadMapped(state.repo,view);showCuriosityIndex(true);updateURL()}
+ catch(error){setStatus(error.message,true);renderDomainSwap()}
+ finally{e.target.disabled=false}
 };
 $('private-repo-forget').onclick=()=>{
  const activeRepo=githubReadRepo;
@@ -1509,7 +1533,7 @@ Promise.resolve(window.__viewerVersionRedirect).then(didRedirect=>{
  $('source').value=source;
  loadSource(source,true).then(()=>{}).catch(err=>{
   setStatus(err.message,true);
-  openLibrary();
+  openLibrary();$('library-settings').open=true;if(/^HTTP 404/.test(err.message))$('private-repo-access').open=true;
  });
 });
 </script></body></html>
