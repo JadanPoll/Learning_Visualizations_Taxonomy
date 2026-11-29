@@ -743,104 +743,37 @@ function glossaryIndex(glossary){
  }
  return byId;
 }
-function glossaryTokens(s){
- return String(s||'').toLowerCase().match(/[a-z0-9]+/g)?.map(curiosityStem)||[];
+// One weighted text search for questions, cases, glossary terms and collections.
+const SEARCH_STOP=new Set('a an the how why does do did is are was were of to in on at by for with from about it its my me i we you your our they them this that these those can could would should when while after before what which where and or as be been being have has had really just'.split(' '));
+function searchTokens(value){
+ const words=String(value||'').toLowerCase().match(/[a-z0-9]+/g)||[];
+ return [...new Set(words.map(w=>w.length>4?w.replace(/ies$/,'y').replace(/(?:ing|ed|s)$/,''):w))];
 }
-function glossaryWordMatch(search,words){
- return words.some(word=>word.includes(search)||search.length>=4&&word.length>=4&&search.includes(word));
-}
-// Opt-in descriptive retrieval for case-study books; existing Kami collections
-// retain their exact search behavior. A score is relevance, never evidence.
-const DESCRIPTIVE_STOP=new Set('a an the how why does do did is are was were of to in on at by for with from about it its my me i we you your our they them this that these those can could would should when while after before what which where and or as not be been being have has had get make use really just something happen happens work works'.split(' '));
-function descriptiveSearchEnabled(){return state.curiosityData?.search_profile==='descriptive'}
-function descriptiveTokens(value){return [...new Set(String(value||'').toLowerCase().match(/[a-z0-9]+/g)?.filter(t=>!DESCRIPTIVE_STOP.has(t)).map(curiosityStem)||[])]}
-function descriptiveMatch(token,words){
- return words.some(w=>w===token||w.length>=4&&token.length>=4&&Math.abs(w.length-token.length)<=3&&(w.startsWith(token)||token.startsWith(w)));
-}
-function descriptiveTermText(t){return [t?.label,...(t?.aliases||[]),t?.definition].filter(Boolean).join(' ')}
-function descriptiveRank(query,levels){
- const tokens=descriptiveTokens(query);
- if(!tokens.length)return String(query||'').trim()?0:1;
- let matched=0,strong=0,score=0;
+function searchRank(query,fields){
+ const all=searchTokens(query);if(!all.length)return 1;
+ const meaningful=all.filter(t=>!SEARCH_STOP.has(t)),tokens=meaningful.length?meaningful:all;
+ const groups=fields.map(([weight,value])=>[weight,searchTokens(value)]);
+ let score=0,matched=0,strong=0;
  for(const token of tokens){
-  const hit=levels.find(level=>descriptiveMatch(token,level.words));
-  if(hit){matched++;score+=hit.weight;if(hit.weight>=5)strong++}
+  const weight=Math.max(0,...groups.filter(([w,words])=>words.some(word=>word===token||(token.length>=3&&word.includes(token))||(word.length>=4&&token.includes(word)))).map(([w])=>w));
+  if(weight){score+=weight;matched++;if(weight>=4)strong++}
  }
- // Related terms alone cannot establish a match; require meaningful overlap.
- // Partial descriptions remain candidates, but complete matches outrank them.
  const coverage=matched/tokens.length;
- if(!strong||coverage<.5||(tokens.length>=3&&matched<2))return 0;
- return score*coverage*coverage;
+ if(!strong||coverage<(tokens.length<=2?1:.5))return 0;
+ const phrase=String(query).trim().toLowerCase();
+ return score*coverage*coverage+(phrase.length>2&&fields.some(([w,v])=>w>=8&&String(v).toLowerCase().includes(phrase))?12:0);
 }
-function descriptiveQuestionScore(record,query){
+function searchableText(record){return [record.question,record.title,record.name,record.label,record.short_label,...(record.aliases||[])].filter(Boolean).join(' ')}
+function termText(term){return [searchableText(term),term.definition,term.category].filter(Boolean).join(' ')}
+function glossaryScore(record,query){
  const linked=(record.term_ids||[]).map(id=>state.termById.get(id)).filter(Boolean);
  const related=linked.flatMap(t=>(t.related_ids||[]).map(id=>state.termById.get(id)).filter(Boolean));
- const names=[record.question,record.title,record.short_label,...(record.aliases||[])].filter(Boolean);
- const context=[record.context,record.rationale,record.why].filter(Boolean);
- const levels=[
-  {weight:10,words:descriptiveTokens(names.join(' '))},
-  {weight:8,words:descriptiveTokens(linked.map(t=>[t.label,...(t.aliases||[])].join(' ')).join(' '))},
-  {weight:6,words:descriptiveTokens(context.join(' '))},
-  {weight:5,words:descriptiveTokens(linked.map(t=>t.definition||'').join(' '))},
-  {weight:2,words:descriptiveTokens(related.map(t=>descriptiveTermText(t)).join(' '))}
- ];
- const score=descriptiveRank(query,levels);
- const phrase=String(query||'').trim().toLowerCase();
- const exact=phrase.length>2&&[...names,...linked.flatMap(t=>[t.label,...(t.aliases||[])])].some(x=>String(x).toLowerCase().includes(phrase));
- return score?score+(exact?12:0):0;
+ return searchRank(query,[[10,searchableText(record)],[8,linked.map(searchableText).join(' ')],[5,[record.context,record.why,record.description,record.answer,record.mechanism,record.actor,record.evidence,record.domains].filter(Boolean).join(' ')],[4,linked.map(termText).join(' ')],[2,related.map(termText).join(' ')]]);
 }
-function descriptiveGlossaryScore(term,query){
- if(!String(query||'').trim())return 1;
+function curiosityMatches(record,query){return glossaryScore(record,query)>0}
+function glossaryTermScore(term,query){
  const related=(term.related_ids||[]).map(id=>state.termById.get(id)).filter(Boolean);
- // Definition and neighborhood matter, but the term itself remains the strongest cue.
- const linked=glossaryLinkedRecords(term.id);
- const score=descriptiveRank(query,[
-  {weight:10,words:descriptiveTokens([term.label,...(term.aliases||[])].join(' '))},
-  {weight:7,words:descriptiveTokens(term.definition)},
-  {weight:5,words:descriptiveTokens(term.category)},
-  {weight:3,words:descriptiveTokens(related.map(descriptiveTermText).join(' '))},
-  {weight:2,words:descriptiveTokens(linked.questions.map(q=>[q.question,q.context,...(q.aliases||[])].join(' ')).join(' '))}
- ]);
- const phrase=String(query||'').trim().toLowerCase();
- // If the description identifies a question rather than a particular word,
- // expose its vocabulary neighborhood at lower rank than direct concept matches.
- const neighborhood=Math.max(0,...linked.questions.map(q=>descriptiveQuestionScore(q,query)))*.08;
- return score?score+(phrase.length>2&&[term.label,...(term.aliases||[])].some(x=>String(x).toLowerCase().includes(phrase))?12:0):Math.min(4,neighborhood);
-}
-function glossaryScore(record,query){
- if(descriptiveSearchEnabled())return descriptiveQuestionScore(record,query);
- const terms=glossaryTokens(query);
- if(!terms.length)return 1;
- const local=glossaryTokens([record.question,record.title,record.context,record.rationale,record.short_label,...(record.aliases||[])].filter(Boolean).join(' '));
- const linked=(record.term_ids||[]).map(id=>state.termById.get(id)).filter(Boolean);
- const direct=linked.flatMap(term=>glossaryTokens([term.label,...(term.aliases||[])].join(' ')));
- const related=linked.flatMap(term=>(term.related_ids||[]).map(id=>state.termById.get(id)).filter(Boolean)
-  .flatMap(other=>glossaryTokens([other.label,...(other.aliases||[])].join(' '))));
- let score=0;
- for(const token of terms){
-  if(glossaryWordMatch(token,local))score+=10;
-  else if(glossaryWordMatch(token,direct))score+=7;
-  else if(glossaryWordMatch(token,related))score+=2;
-  else return 0;
- }
- const whole=String(query||'').trim().toLowerCase();
- if(whole.length>2&&String(record.question||record.title||'').toLowerCase().includes(whole))score+=12;
- if(linked.some(t=>[t.label,...(t.aliases||[])].some(v=>v.toLowerCase()===whole)))score+=10;
- return score;
-}
-
-function curiosityStem(token){
- if(token.endsWith('ies')&&token.length>4)return token.slice(0,-3)+'y';
- if(token.endsWith('ing')&&token.length>6)return token.slice(0,-3);
- if(token.endsWith('ed')&&token.length>5)return token.slice(0,-2);
- if(token.endsWith('s')&&token.length>4)return token.slice(0,-1);
- return token;
-}
-function curiosityMatches(entry,query){return glossaryScore(entry,query)>0}
-function glossaryTermMatches(term,query){
- if(descriptiveSearchEnabled())return descriptiveGlossaryScore(term,query)>0;
- const words=glossaryTokens([term.label,...(term.aliases||[]),term.category].join(' '));
- return glossaryTokens(query).every(token=>glossaryWordMatch(token,words));
+ return searchRank(query,[[10,searchableText(term)],[6,term.definition],[4,term.category],[2,related.map(termText).join(' ')]]);
 }
 function glossaryLinkedRecords(termId){
  const d=state.curiosityData||{};
@@ -904,22 +837,18 @@ function renderGlossaryBrowser(){
   }
   state.glossarySelected=null;
  }
- const descriptive=descriptiveSearchEnabled();
- const matching=glossary.terms.filter(t=>glossaryTermMatches(t,query)),groups=new Map();
- const termScores=descriptive&&query?new Map(matching.map(t=>[t.id,descriptiveGlossaryScore(t,query)])):null;
+ const termScores=query?new Map(glossary.terms.map(t=>[t.id,glossaryTermScore(t,query)])):null;
+ const matching=glossary.terms.filter(t=>!termScores||termScores.get(t.id)>0),groups=new Map();
  if(termScores)matching.sort((a,b)=>termScores.get(b.id)-termScores.get(a.id));
  const mapped=new Set();
  for(const n of [...(state.curiosityData?.curiosity_atlas?.entries||[]),...(state.curiosityData?.nodes||[])])
   for(const id of n.term_ids||[])mapped.add(id);
- if(!hasQuestionBook())results.append(el('p','glossary-scope-hint',descriptive&&query?'Direct concept matches and vocabulary connected through relevant questions. Amber terms have no mapped investigation.':'Amber terms have no mapped question, investigation or technical route in this view.'));
  for(const term of matching){
   const category=term.category||'Other';
   if(!groups.has(category))groups.set(category,[]);
   groups.get(category).push(term);
  }
- const chapterOrder=new Map((state.curiosityData?.curiosity_atlas?.families||[]).map((f,i)=>[f.label,i]));
  const groupEntries=[...groups];
- if(descriptive&&!query)groupEntries.sort((a,b)=>(chapterOrder.get(a[0])??999)-(chapterOrder.get(b[0])??999));
  for(const [category,terms] of groupEntries){
   const section=el('details','glossary-category');
   section.open=!!query||groups.size<=2;
@@ -938,8 +867,6 @@ function renderGlossaryBrowser(){
  $('curiosity-match-count').textContent=matching.length+' vocabulary terms';
  if(!matching.length)results.append(el('p','curiosity-empty','No matching term in this glossary.'));
 }
-const QUESTION_TYPE_NAMES={explanation:'Explain',execution:'Execute',verification:'Verify',diagnosis:'Diagnose',decomposition:'Decompose',design:'Design',empirical_investigation:'Experiment',transfer:'Transfer'};
-function questionTypeLabel(type){return QUESTION_TYPE_NAMES[type]||String(type).replaceAll('_',' ')}
 function hasQuestionBook(){
  return state.activeView?.projection?.shape==='curiosities'&&!!state.curiosityData?.curiosity_atlas;
 }
@@ -991,7 +918,7 @@ function renderCaseSurvey(results){
  const cases=(state.curiosityData?.nodes||[]).filter(n=>n.kind==='ai_use_case');
  const q=state.curiositySearch.trim().toLowerCase();
  const labels=['Everyday AI use','Practical tools and builds','Exceptional independent builders and cross-domain work','Frontier breakthroughs'];
- const matching=cases.filter(n=>!q||[title(n),n.actor,n.description,n.mechanism,n.evidence,n.domains?.join(' ')].some(v=>String(v||'').toLowerCase().includes(q)));
+ const matching=cases.filter(n=>curiosityMatches(n,q));if(q)matching.sort((a,b)=>glossaryScore(b,q)-glossaryScore(a,q));
  if(!matching.length){results.append(el('p','curiosity-empty','No matching cases.'));return}
  for(let tier=1;tier<=4;tier++){
   const entries=matching.filter(n=>Number(n.tier)===tier);if(!entries.length)continue;
@@ -1035,7 +962,7 @@ function renderCuriosityIndex(){
  $('curiosity-mode-terms').hidden=!vocabularyReady;
  $('curiosity-mode-questions').setAttribute('aria-pressed',String(state.glossaryMode==='questions'));
  $('curiosity-mode-terms').setAttribute('aria-pressed',String(state.glossaryMode==='terms'));
- $('curiosity-search').placeholder=descriptiveSearchEnabled()?'Describe a problem, feature or concept':state.glossaryMode==='terms'?'Find a technical term or alias':'Search a question, problem, or technical term';
+ $('curiosity-search').placeholder=state.glossaryMode==='terms'?'Search terms or descriptions':'Search questions or descriptions';
  if(state.glossaryMode==='terms'&&vocabularyReady){renderGlossaryBrowser();return}
  if(caseSurvey()&&state.glossaryMode==='cases'){renderCaseSurvey(results);return}
  renderKamiEntries(data,results);
@@ -1133,7 +1060,7 @@ function renderCatalog(){
  if(!state.catalogHome||!state.views)return;
  const results=$('catalog-results');clear(results);
  const views=state.views,query=$('catalog-search').value.trim().toLowerCase();
- const matches=v=>!query||[v.title,v.short_title,v.file,v.id].some(x=>String(x||'').toLowerCase().includes(query));
+ const matches=v=>searchRank(query,[[10,[v.title,v.short_title].join(' ')],[5,[v.file,v.id].join(' ')]])>0;
  const domain=views.filter(v=>v.projection?.root?.kind==='domain');
  const top=domain.filter(v=>(v.reader_file||v.file).split('/').length===3||((v.reader_file||v.file).split('/').length===2&&!v.file.split('/').pop().replace(/\.json$/,'').includes('.')));
  const sub=domain.filter(v=>!top.includes(v));
@@ -1279,9 +1206,9 @@ async function loadMapped(r,view){
   $('curiosity-search').value='';
  }
  closeCatalog();
+ state.activeView=view;state.url=repoUrl(r,view.file);state.repo=r;
  openTree(tree,guide,projected?.title||view.title,{type:'github',repo:r.owner+'/'+r.repo,
   branch:r.branch,file:view.reader_file||view.file,view_id:projected?.originViewId||view.id,title:projected?.title||view.title});
- state.activeView=view;state.url=repoUrl(r,view.file);state.repo=r;
  if(caseSurvey(view)&&!selection)state.glossaryMode='cases';else if(state.glossaryMode==='cases'&&!caseSurvey(view))state.glossaryMode='questions';
  updateToolbar();
  const selectedTerm=hasAtlas&&!switching?query.get('term'):null;
@@ -1315,7 +1242,7 @@ async function loadMapped(r,view){
  commitNavigation(navigationBefore);
 }
 
-async function loadPath(r,path){setStatus('Loading '+path+'…');const d=await readResearchCorpus(r,path);if(!isTree(d))throw Error(path+' does not contain a supported nodes collection');state.glossary=null;state.termById=new Map();state.glossarySelected=null;state.glossaryMode='questions';let guide=null;const dir=path.includes('/')?path.slice(0,path.lastIndexOf('/')+1):'';const ref=d.reference_guide_path||'reference_guide.json';const gp=ref.startsWith(dir)?ref:dir+ref;try{guide=await readRepoFile(r,gp)}catch{}openTree(d,guide,path,{type:'github',repo:r.owner+'/'+r.repo,branch:r.branch,file:path,title:d.title||path});state.url=repoUrl(r,path);state.repo=r;state.activeView=null;state.curiosityData=d.curiosity_atlas?d:null;state.curiosityEntry=null;showCuriosityIndex(false);updateToolbar();const params=new URLSearchParams(location.search);params.set('repo',state.url);params.delete('view');try{history.replaceState(null,'','?'+params.toString())}catch{}rememberRecentRepo(r);setStatus(`Loaded ${path} · ${state.index.size} nodes`+(guide?' · reference guide connected':' · no accompanying reference guide')+(state.qualityIssueCount?' · '+state.qualityIssueCount+' quality warning(s) to review':''),!!state.qualityIssueCount);}
+async function loadPath(r,path){setStatus('Loading '+path+'…');const d=await readResearchCorpus(r,path);if(!isTree(d))throw Error(path+' does not contain a supported nodes collection');state.glossary=null;state.termById=new Map();state.glossarySelected=null;state.glossaryMode='questions';let guide=null;const dir=path.includes('/')?path.slice(0,path.lastIndexOf('/')+1):'';const ref=d.reference_guide_path||'reference_guide.json';const gp=ref.startsWith(dir)?ref:dir+ref;try{guide=await readRepoFile(r,gp)}catch{}state.url=repoUrl(r,path);state.repo=r;state.activeView=null;state.curiosityData=d.curiosity_atlas?d:null;state.curiosityEntry=null;openTree(d,guide,path,{type:'github',repo:r.owner+'/'+r.repo,branch:r.branch,file:path,title:d.title||path});showCuriosityIndex(false);updateToolbar();const params=new URLSearchParams(location.search);params.set('repo',state.url);params.delete('view');try{history.replaceState(null,'','?'+params.toString())}catch{}rememberRecentRepo(r);setStatus(`Loaded ${path} · ${state.index.size} nodes`+(guide?' · reference guide connected':' · no accompanying reference guide')+(state.qualityIssueCount?' · '+state.qualityIssueCount+' quality warning(s) to review':''),!!state.qualityIssueCount);}
 // Manifest-first loading avoids rate-limited unauthenticated GitHub tree listing.
 async function tryManifest(r){
  const candidates=r.branch?[r.branch]:['main','master'];
@@ -1544,7 +1471,7 @@ function resourceHeading(k){return k.replace(/_/g,' ').replace(/([a-z])([A-Z])/g
 function renderReferencedData(host,data,r,openLocal,fieldName='',sourcePath=''){
  if(data==null)return;
  if(typeof data==='string'){
-  const url=safeHref(data),path=r&&(localJsonReference(url,r)||(/^[\\w./-]+\\.json$/.test(data)&&!data.startsWith('/')&&!data.split('/').includes('..')&&data.includes('/')?canonicalPath(r,data):null));
+  const url=safeHref(data),path=r&&(localJsonReference(url,r)||(/^[\w./-]+\.json$/.test(data)&&!data.startsWith('/')&&!data.split('/').includes('..')?canonicalPath(r,data.includes('/')?data:sourcePath.slice(0,sourcePath.lastIndexOf('/')+1)+data):null));
   if(path&&openLocal){const b=el('button','reference-inline-link',simpleLabel(data));b.onclick=()=>openLocal(path,host);host.append(b)}
   else host.append(url?link(url,data):path?link(repoUrl(r,path),simpleLabel(data)):el('span','',data));
   return;
@@ -1554,7 +1481,7 @@ function renderReferencedData(host,data,r,openLocal,fieldName='',sourcePath=''){
   const list=el('ul','');for(const item of data){const li=el('li','');renderReferencedData(li,item,r,openLocal,fieldName,sourcePath);list.append(li)}host.append(list);return;
  }
  const label=data.name||data.title||data.question;
- const url=typeof data.url==='string'?maybeLink(data.url,r):null;
+ const url=typeof data.url==='string'?maybeLink(r&&sourcePath&&/^[\w.-]+\.json$/.test(data.url)?sourcePath.slice(0,sourcePath.lastIndexOf('/')+1)+data.url:data.url,r):null;
  if(label){
   const path=localJsonReference(url,r);
   if(path&&openLocal){const b=el('button','reference-inline-link',label);b.onclick=()=>openLocal(path,host);host.append(b)}
@@ -1562,8 +1489,10 @@ function renderReferencedData(host,data,r,openLocal,fieldName='',sourcePath=''){
  }
  if(typeof data.description==='string')host.append(el('p','',data.description));
  if(data.answer)readingBlocks(host,data.answer);
+ if(data.worked_solution?.length){const fold=el('details','details-fold'),body=el('div','fold-body');fold.append(el('summary','','Worked solution'),body);readingBlocks(body,data.worked_solution);host.append(fold)}
+ if(data.htmlet)appendHtmlet(host,data);
  for(const [key,value] of Object.entries(data)){
-  if(value==null||value===''||Array.isArray(value)&&!value.length||['id','name','title','question','description','answer'].includes(key)||key==='url'&&label&&url)continue;
+  if(value==null||value===''||Array.isArray(value)&&!value.length||['id','name','title','question','description','answer','worked_solution','htmlet'].includes(key)||key==='url'&&label&&url)continue;
   if(key==='resources'||key==='questions'){renderReferencedData(host,value,r,openLocal,key,sourcePath);continue}
   const section=el('section','case-section');section.append(el('h3','',resourceHeading(key)));renderReferencedData(section,value,r,openLocal,key,sourcePath);host.append(section);
  }
@@ -1807,7 +1736,7 @@ function readingBlocks(host,value){
  for(const block of Array.isArray(value)?value:[value]){
   if(typeof block==='string'&&block.trim())host.append(el('p','',block));
   else if(block?.code)host.append(el('pre','investigation-code',block.code));
-  else if(block?.heading)host.append(el('h3','',block.heading));
+  else if(block?.heading){host.append(el('h3','',block.heading));if(block.text)readingBlocks(host,block.text);}
   else if(block!=null)renderReferencedData(host,block,state.repo,p=>openLocalResource(p,host));
  }
 }
@@ -1863,14 +1792,14 @@ function renderDetail(inlineBox=null,inlineNode=null,trail=[],article=null){
  const seen=new Set();
  for(const value of [n.why_ask,n.why,n.context,n.description,n.answer]){
   if(value==null||seen.has(value))continue;
-  if(value===n.description&&typeof n.answer==='string'&&value===n.answer)continue;
+  if(value===n.description&&value===n.answer)continue;
   seen.add(value);readingBlocks(box,value);
  }
  if(n.worked_solution?.length){
   const fold=el('details','details-fold'),body=el('div','fold-body');fold.append(el('summary','','Worked solution'),body);readingBlocks(body,n.worked_solution);box.append(fold);
  }
- if(n.status&&/^(?:candidate|provisional|active_question|pending_investigation|not investigated)/.test(n.status))box.append(el('p','kami-record-status','Proposed investigation — not an established finding.'));
- const omitted=new Set(['id','name','title','question','label','kind','parent_id','parent','entry','target_ids','term_ids','source_location','mapping_quality','why_ask','why','context','description','answer','worked_solution','status','url','references','source_sections','curiosity_refs','candidate_references','certificate','source_ids','htmlet','aliases','question_type','task_scope','applied_challenge','schema','schema_version','version']);
+ if(n.status&&n.status!=='navigation_question')box.append(el('p','kami-record-status',resourceHeading(String(n.status))));
+ const omitted=new Set(['id','name','title','question','label','kind','parent_id','parent','entry','target_ids','term_ids','source_location','mapping_quality','why_ask','why','context','description','answer','worked_solution','status','url','references','source_sections','curiosity_refs','candidate_references','source_ids','htmlet','aliases','question_type','task_scope','applied_challenge','schema','schema_version','version']);
  // Already-mapped collections appear in the outline, not a second copy of their JSON.
  if(n.source_location?.pointer==='/'&&hasRecordReader()){
   for(const rule of state.activeView.projection.collections||[])if(!rule.path.includes('.'))omitted.add(rule.path);
@@ -1896,7 +1825,7 @@ function renderDetail(inlineBox=null,inlineNode=null,trail=[],article=null){
   const aux=el('div','kami-aux');
   if(inline)renderReaderDetail(aux,n);
   const links=new Map();
-  if(n.url)links.set(n.url,'Original resource');
+  if(n.url){const href=maybeLink(n.url,state.repo);if(href)links.set(href,'Original resource');}
   if(n.source_location?.url)links.set(n.source_location.url,'Original record');
   if(!inline&&state.url&&!links.has(state.url))links.set(state.url,'Source on GitHub');
   if(links.size){
