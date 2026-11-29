@@ -1,0 +1,84 @@
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const html=readFileSync(new URL("./RSM_Tree_Viewer.html",import.meta.url),"utf8");
+const server=createServer((req,res)=>{res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(html)});
+await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+const base="http://127.0.0.1:"+server.address().port+"/";
+const browser=await chromium.launch({channel:"chrome",headless:true,args:["--no-sandbox"]});
+const context=await browser.newContext({viewport:{width:768,height:1024}});
+const page=await context.newPage(),errors=[];
+page.on("pageerror",e=>errors.push(e.message));
+const visible=async selector=>page.locator(selector).waitFor({state:"visible",timeout:20000});
+const has=async(locator,text)=>{await locator.waitFor({state:"visible"});assert((await locator.textContent()).includes(text),text+" absent");};
+const open=async(repo,view,extra={})=>page.goto(base+"?"+new URLSearchParams({repo:"https://github.com/"+repo,view,...extra}));
+try{
+ // Read real public knowledge, not a copy of what the viewer already expects.
+ await open("JadanPoll/FKEN.Kami_Library","nvidia-ptx-curiosities");
+ await visible("#curiosity-index .curiosity-card");
+ await page.locator("#kami-search-toggle").click();
+ await page.locator("#curiosity-search").fill("warp");
+ const question=page.locator("#curiosity-results .curiosity-card").filter({hasText:"half the threads in a warp"});
+ await question.click();
+ await has(page.locator("#detail h2").first(),"half the threads in a warp");
+ await visible("#detail .kami-bibliography");
+ assert((await page.locator("#detail .kami-reference-passage").count())>0,"Real source passages should survive");
+ await page.locator("#detail .reader-star").first().click();
+ await page.locator("#detail .note-show").first().click();
+ await page.locator("#detail textarea").first().fill("PTX viewer smoke note");
+ await page.locator("#detail .reader-note-save").first().click();
+ await page.reload();
+ await visible("#detail h2");
+ assert(await page.locator("#detail .reader-star").first().getAttribute("aria-pressed")==="true","Saved interest did not survive reload");
+ await page.locator("#reader-open").click();
+ await has(page.locator("#reader-list"),"PTX viewer smoke note");
+ await page.locator("#reader-close").click();
+ await page.locator("#detail .kami-backbar button").first().click();
+ await visible("#curiosity-mode-tacits");
+ await page.locator("#curiosity-mode-tacits").click();
+ await page.locator("#curiosity-results .curiosity-card").filter({hasText:"fast transpose"}).click();
+ await page.locator("#detail summary").filter({hasText:"Worked solution"}).first().click();
+ await visible("#detail .details-fold[open] .fold-body");
+ const branch=page.locator("#detail .kami-branch>summary").first();
+ await branch.click();
+ await visible("#detail .kami-branch[open] .kami-branch-body .reader-star");
+ await page.locator("#detail .kami-backbar button").first().click();
+ await page.locator("#curiosity-mode-terms").click();
+ await page.locator("#kami-search-toggle").click();
+ await page.locator("#curiosity-search").fill("SASS");
+ await page.locator("#curiosity-results .glossary-term-button").filter({hasText:"SASS"}).click();
+ await has(page.locator(".glossary-term-detail"),"SASS");
+ console.log("Real PTX question, source references, saved note reload, worked solution, nested question and glossary passed.");
+ // Real family composition is a consequential integration boundary.
+ await open("JadanPoll/FKEN.Kami_Library","mathematics-analysis-and-dynamics");
+ await visible("#curiosity-index .curiosity-card");
+ const math=page.locator("#curiosity-results .curiosity-card").first();
+ await math.click();await visible("#detail h2");
+ console.log("Real mathematics family reader passed.");
+ // A realistic flat-shelf fixture exercises the private FKEN schema without publishing its data.
+ const manifest={library:[{id:"domain-maps",title:"Domain",glob:"Domains/*.json"}],paths:["Domains/Computing.json","Domains/CPU.ARM.json"],home:{title:"Test collection"},aliases_file:"legacy-paths.json"};
+ const records={"rsm-view.json":manifest,"legacy-paths.json":{"Domains/Computing/domain.json":{path:"Domains/Computing.json",identity:["view","node"]},"Domains/Computing/ARM/domain.json":{path:"Domains/CPU.ARM.json",identity:["view","node"]}},"Domains/Computing.json":{name:"Computing",children:["Domains/CPU.ARM.json"],questions:[{question:"What is a register?",answer:"A storage location visible to instructions."}],resources:[{name:"Manual",url:"Resources/Manual.json"}]},"Domains/CPU.ARM.json":{name:"ARM",questions:[{question:"How does a branch change execution?",answer:"A branch changes the program counter."},{question:"Run a counter",answer:"Observe the increment.",htmlet:{title:"Counter simulation",html:"<button id='counter' onclick='this.textContent=Number(this.textContent)+1'>0</button>"}}],domainlets:["Open research lead"]},"Resources/Manual.json":{name:"Manual",description:"A linked resource is readable without a separate inspector."}};
+ await context.route("https://raw.githubusercontent.com/Example/Atlas/main/**",route=>{
+  const p=new URL(route.request().url()).pathname.split("/").slice(3).join("/");
+  const value=records[p];return route.fulfill({status:value?200:404,headers:{"access-control-allow-origin":"*"},json:value||{}});
+ });
+ await open("Example/Atlas","domain-maps:Domains/Computing/domain.json");
+ await has(page.locator("#detail h2").first(),"Computing");
+ await page.locator("#detail .atlas-outline-link").filter({hasText:"ARM"}).click();
+ await has(page.locator("#detail h2").first(),"ARM");
+ await page.locator("#detail .kami-branch>summary").filter({hasText:"Run a counter"}).click();
+ await page.locator("#detail summary").filter({hasText:"Counter simulation"}).click();
+ const frame=page.frameLocator("iframe[title='Counter simulation']");
+ await frame.locator("#counter").click();await has(frame.locator("#counter"),"1");
+ assert.equal(await page.locator("iframe[title='Counter simulation']").getAttribute("sandbox"),"allow-scripts");
+ await page.locator("#detail .kami-branch>summary").filter({hasText:"Open research lead"}).click();
+ await visible("#detail .navigation-quality-warning");
+ await page.locator("#history-back").click();
+ await has(page.locator("#detail h2").first(),"Computing");
+ await page.locator("#detail .kami-branch>summary").filter({hasText:"Manual"}).click();
+ await has(page.locator(".reader-resource"),"A linked resource is readable");
+ console.log("Flat catalog, alias, child navigation, history, linked JSON, quality warning and sandboxed simulation passed.");
+ assert.deepEqual(errors,[],"Unexpected browser errors");
+}finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
