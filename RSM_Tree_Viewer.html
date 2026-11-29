@@ -964,7 +964,7 @@ function isTree(d){return d&&typeof d==='object'&&nodesOf(d).length>0}
 // A manifest describes *how to read* source JSON, without changing that JSON.
 // The output is a provisional navigation graph: nodes + typed links + provenance.
 function field(obj,key){if(!key)return undefined;return String(key).split('.').reduce((o,k)=>o==null?undefined:o[k],obj)}
-function simpleLabel(value){if(typeof value!=='string')return String(value??'Untitled');if(/^https?:\/\//.test(value)){try{const u=new URL(value);if(u.hostname==='github.com')return u.pathname.replace(/^\//,'')||'GitHub';if(u.hostname.includes('drive.google.com'))return 'Google Drive';return u.hostname.replace(/^www\./,'')}catch{}}if(!/^[\w./-]+\.json$/.test(value))return /^[\w-]+$/.test(value)?value.replace(/_/g,' '):value;const parts=value.split('/');if(parts.length>1&&parts[parts.length-1]==='domain.json'&&parts[parts.length-2]!=='.'&&parts[parts.length-2]!=='..')return parts[parts.length-2].replace(/_/g,' ');const name=value.split('/').pop().replace(/\.json$/,'');return (value.startsWith('Resources/')?name.replace(/^[A-Za-z][A-Za-z0-9_]*\./,''):name).replace(/_/g,' ')}
+function simpleLabel(value){if(typeof value!=='string')return String(value??'Untitled');if(/^https?:\/\//.test(value)){try{const u=new URL(value);if(u.hostname==='github.com')return u.pathname.replace(/^\//,'')||'GitHub';if(u.hostname.includes('drive.google.com'))return 'Google Drive';return u.hostname.replace(/^www\./,'')}catch{}}if(!/^[\w./-]+\.json$/.test(value))return /^[\w-]+$/.test(value)?value.replace(/_/g,' '):value;const parts=value.split('/');if(parts.length>1&&parts[parts.length-1]==='domain.json'&&parts[parts.length-2]!=='.'&&parts[parts.length-2]!=='..')return parts[parts.length-2].replace(/_/g,' ');const name=value.split('/').pop().replace(/\.json$/,'');return (/^(Resources|Domains|Axioms|Projects)\//.test(value)?name.replace(/^[A-Za-z][A-Za-z0-9_]*\./,''):name).replace(/_/g,' ')}
 function hashKey(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
 function repoUrl(r,path){path=canonicalPath(r,path);return `https://github.com/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.repo)}/blob/${encodeURIComponent(r.branch)}/${encodePath(path)}`}
 function maybeLink(value,r){if(typeof value!=='string')return null;if(safeHref(value))return value;if(/^[\w.\-\/]+\.json$/.test(value)&&!value.includes('..'))return repoUrl(r,value);return null}
@@ -1089,7 +1089,7 @@ function mappedView(data,view,r){const spec=view.projection||{},shape=spec.shape
  const root=add(data,null,rootDef.kind||'subject','/',view.id+':root',rootLabel,field(data,rootDef.description_field)||rootDef.description_fallback_fields?.map(k=>field(data,k)).find(Boolean)||'',source,rootDef);
  function walk(container,parent,rule,pointer,depth){if(depth>14)throw Error('Mapping nesting exceeds 14 levels');const value=field(container,rule.path||'');if(value==null)return;
   const items=Array.isArray(value)?value.map((v,i)=>({v,k:i})):value&&typeof value==='object'?Object.entries(value).map(([k,v])=>({v,k})):rule.scalar?[{v:value,k:rule.path||'value'}]:[];
-  for(const {v,k} of items){const ptr=pointer+'/'+(rule.path||'').split('.').join('/')+'/'+String(k).replace(/~/g,'~0').replace(/\//g,'~1');const label=(v&&typeof v==='object'?field(v,rule.label_field||'name'):null)||rule.label||((Array.isArray(value)||rule.label_from_value||rule.scalar)?simpleLabel(v):String(k));const rawIdKey=(v&&typeof v==='object'&&(v.id||v.url||field(v,rule.label_field||'name')))|| (typeof v==='string'?v:String(k));const idKey=view.node_identity_paths?.[rawIdKey]||rawIdKey;const description=(v&&typeof v==='object'?(field(v,rule.description_field)||v.description||v.answer||v.why||v.note):'')||'';const childPath=rule.kind==='subdomain'&&typeof v==='string'&&/^[A-Za-z0-9_-]+$/.test(v)?
+  for(const {v,k} of items){const ptr=pointer+'/'+(rule.path||'').split('.').join('/')+'/'+String(k).replace(/~/g,'~0').replace(/\//g,'~1');const label=(v&&typeof v==='object'?field(v,rule.label_field||'name'):null)||rule.label||((Array.isArray(value)||rule.label_from_value||rule.scalar)?simpleLabel(v):String(k));const rawIdKey=(v&&typeof v==='object'&&(v.id||v.url||field(v,rule.label_field||'name')))|| (typeof v==='string'?v:String(k));const identity=view.node_identity_paths?.[rawIdKey]||rawIdKey;const idKey=rule.kind==='subdomain'&&typeof identity==='string'&&identity.endsWith('/domain.json')?identity.split('/').at(-2):identity;const description=(v&&typeof v==='object'?(field(v,rule.description_field)||v.description||v.answer||v.why||v.note):'')||'';const childPath=rule.kind==='subdomain'&&typeof v==='string'&&/^[A-Za-z0-9_-]+$/.test(v)?
     domainChildPath(r,view.file,v):null;
    const url=(v&&typeof v==='object'?maybeLink(field(v,rule.url_field||'url'),r):maybeLink(v,r))
     ||(childPath?repoUrl(r,childPath):null);
@@ -1142,7 +1142,7 @@ function normalizeManifest(manifest){
  });
  return {...manifest,mapping_version:manifest.mapping_version||(library?'0.1':undefined),views,record_aliases:aliases,legacy_files:legacyFiles,node_identity_paths:nodeIdentityPaths};
 }
-function viewList(manifest,paths){if(manifest.mapping_version!=='0.1'||!Array.isArray(manifest.views))throw Error('Unsupported mapping manifest');const views=[];for(const template of manifest.views){if(template.file){views.push(template);continue}if(template.glob){for(const file of paths.filter(p=>globMatch(template.glob,p)&&!(template.exclude||[]).some(ex=>globMatch(ex,p)))){const name=simpleLabel(/(?:\/domain|\/axioms)\.json$/.test(file)?file.split('/').slice(-2,-1)[0]:file);views.push({...template,id:template.id+':'+(manifest.legacy_files?.[file]||file),title:template.title+' · '+name,file})}}}return views.map(v=>({...v,reader_file:manifest.legacy_files?.[v.file]||v.file,node_identity_paths:manifest.node_identity_paths||{},aliases:Object.entries(manifest.record_aliases||{}).filter(([from,to])=>to===v.file).map(([from])=>from)}))}
+function viewList(manifest,paths){if(manifest.mapping_version!=='0.1'||!Array.isArray(manifest.views))throw Error('Unsupported mapping manifest');const views=[];for(const template of manifest.views){if(template.file){views.push(template);continue}if(template.glob){for(const file of paths.filter(p=>globMatch(template.glob,p)&&!(template.exclude||[]).some(ex=>globMatch(ex,p)))){const historical=manifest.legacy_files?.[file]||file;const name=simpleLabel(/(?:\/domain|\/axioms)\.json$/.test(historical)?historical.split('/').slice(-2,-1)[0]:file);views.push({...template,id:template.id+':'+(manifest.legacy_files?.[file]||file),title:template.title+' · '+name,file})}}}return views.map(v=>({...v,reader_file:manifest.legacy_files?.[v.file]||v.file,node_identity_paths:manifest.node_identity_paths||{},aliases:Object.entries(manifest.record_aliases||{}).filter(([from,to])=>to===v.file).map(([from])=>from)}))}
 
 /* A selected question renders ordinary linked records as an expandable outline. */
 function makeCuriosityProjection(data,entry){
@@ -1183,7 +1183,7 @@ function makeCuriosityProjection(data,entry){
 const glossaryCache=new Map();
 async function loadDomainGlossary(r,view,data){
  if(!data?.curiosity_atlas)return null;
- const relative=view.glossary_file||data.glossary_path||'glossary.json';
+ const relative=view.glossary_file||data.glossary_path||data.glossary||(view.file.startsWith('Domains/')&&!view.file.endsWith('/domain.json')?view.file.replace(/\.json$/,'.glossary.json'):'glossary.json');
  const folder=view.file.slice(0,view.file.lastIndexOf('/')+1);
  const path=/^(?:Investigations|Collections|Resources|Domains|Axioms|Projects)\//.test(relative)?relative:folder+relative;
  const key=[r.owner,r.repo,r.branch,path].join('/');
@@ -2133,7 +2133,7 @@ function mappedChildEntries(data,sourcePath,r){
     (item&&typeof item==='object'?safeHref(field(item,rule.url_field||'url')||item.source||item.link):null);
    let path=localJsonReference(rawHref,r);
    if(!path&&typeof item==='string'){
-    if(rule.path==='children'&&/^[A-Za-z0-9_-]+$/.test(item))
+    if(rule.kind==='subdomain'&&/^[A-Za-z0-9_-]+$/.test(item))
      path=domainChildPath(r,sourcePath,item);
     else if(/^(?:Resources|Domains|Glossaries|Collections|Project_Ideas|Projects|Practical_Knowledge|Axioms|Thoughts)\/[\w./-]+\.json$/.test(item)&&!item.includes('..'))path=item;
    }
