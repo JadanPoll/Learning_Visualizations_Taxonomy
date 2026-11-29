@@ -11,14 +11,14 @@ const browser=await chromium.launch({channel:"chrome",headless:true,args:["--no-
 const context=await browser.newContext({viewport:{width:768,height:1024}});
 const page=await context.newPage(),errors=[];
 page.on("pageerror",e=>errors.push(e.message));
-const visible=async selector=>page.locator(selector).waitFor({state:"visible",timeout:20000});
+const visible=async selector=>page.locator(selector).first().waitFor({state:"visible",timeout:20000});
 const has=async(locator,text)=>{await locator.waitFor({state:"visible"});assert((await locator.textContent()).includes(text),text+" absent");};
 const open=async(repo,view,extra={})=>page.goto(base+"?"+new URLSearchParams({repo:"https://github.com/"+repo,view,...extra}));
 try{
  // Read real public knowledge, not a copy of what the viewer already expects.
  await open("JadanPoll/FKEN.Kami_Library","nvidia-ptx-curiosities");
  await visible("#curiosity-index .curiosity-card");
- await page.locator("#kami-search-toggle").click();
+ if(!await page.locator("#curiosity-search").isVisible())await page.locator("#kami-search-toggle").click();
  await page.locator("#curiosity-search").fill("warp");
  const question=page.locator("#curiosity-results .curiosity-card").filter({hasText:"half the threads in a warp"});
  await question.click();
@@ -46,7 +46,7 @@ try{
  await visible("#detail .kami-branch[open] .kami-branch-body .reader-star");
  await page.locator("#detail .kami-backbar button").first().click();
  await page.locator("#curiosity-mode-terms").click();
- await page.locator("#kami-search-toggle").click();
+ if(!await page.locator("#curiosity-search").isVisible())await page.locator("#kami-search-toggle").click();
  await page.locator("#curiosity-search").fill("SASS");
  await page.locator("#curiosity-results .glossary-term-button").filter({hasText:"SASS"}).click();
  await has(page.locator(".glossary-term-detail"),"SASS");
@@ -81,4 +81,4 @@ try{
  await has(page.locator(".reader-resource"),"A linked resource is readable");
  console.log("Flat catalog, alias, child navigation, history, linked JSON, quality warning and sandboxed simulation passed.");
  assert.deepEqual(errors,[],"Unexpected browser errors");
-}finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
+}catch(error){console.error("Viewer status:",await page.locator("#status").textContent().catch(()=>""),"Browser errors:",errors,"URL:",page.url());throw error}finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
