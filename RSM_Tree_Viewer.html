@@ -1103,7 +1103,7 @@ function mappingRepairReport(node){
  ].join('\n');
 }
 function mappedView(data,view,r){const spec=view.projection||{},shape=spec.shape||'flat',idPrefix=view.id+':',nodes=[],edges=[],used=new Set(),source=repoUrl(r,view.file);
- function add(item,parent,kind,pointer,key,label,description,url,rule){let id=item?.reader_id||idPrefix+hashKey(key||pointer);while(used.has(id))id+='x';used.add(id);const node={...(item&&typeof item==='object'&&!Array.isArray(item)?item:{}),id,label:String(label||simpleLabel(key)),kind:kind||'item',parent_id:parent||null,description:description||'',source_location:{url:source,pointer}};if(url)node.url=url;
+ function add(item,parent,kind,pointer,key,label,description,url,rule){let id=rule?.path==='questions'&&item?.id?idPrefix+item.id:idPrefix+hashKey(key||pointer);while(used.has(id))id+='x';used.add(id);const node={...(item&&typeof item==='object'&&!Array.isArray(item)?item:{}),id,label:String(label||simpleLabel(key)),kind:kind||'item',parent_id:parent||null,description:description||'',source_location:{url:source,pointer}};if(url)node.url=url;
   const quality=mappedQuality(item,node.kind,rule,parent?url:null);if(quality)node.mapping_quality={...quality,keys:item&&typeof item==='object'?Object.keys(item):[]};
   nodes.push(node);if(parent)edges.push({from:parent,to:id,type:'contains'});return id}
  if(shape==='flat'){
