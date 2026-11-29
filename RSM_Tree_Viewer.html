@@ -35,16 +35,10 @@ a{color:var(--blue);overflow-wrap:anywhere}input:not([type=checkbox]):not([type=
 .primary{background:var(--blue);color:white;border-color:var(--blue)}.primary:hover{background:#285485}.muted,.meta,.tiny{color:var(--muted)}.tiny,.meta{font-size:12px}
 .top{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px max(16px,calc((100vw - 920px)/2));border-bottom:1px solid var(--line);background:white}
 .top h1{font-size:20px;margin:0;letter-spacing:-.4px}.top-actions{display:flex;gap:8px;align-items:center}.top-actions button{border:0;background:#f3f4f5;font-size:14px;white-space:nowrap}.top-actions button:first-child{background:#fff4da;color:#825514}.reader-count:not(:empty){font-size:11px;margin-left:4px}
-#status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#status{padding:10px 16px;background:#fff3db;color:#733d16;overflow-wrap:anywhere}
 .journey{flex:1;min-height:0;display:flex;flex-direction:column}
-.landscape-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px max(16px,calc((100vw - 920px)/2));border-bottom:1px solid var(--line);min-height:44px}
-.atlas-heading{min-width:0;flex:1}.atlas-heading h2{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;color:var(--muted)}.atlas-toolbar{display:flex;gap:4px;flex-shrink:0}.atlas-toolbar button{font-size:12px;min-height:32px;padding:5px 8px;white-space:nowrap}
-.catalog-browse .atlas-heading{display:none}.catalog-browse .landscape-heading{justify-content:flex-end}.catalog-browse .landscape-heading:has(#history-back:disabled):has(#history-forward:disabled){display:none}
-.kami-book:not(.kami-reading) .landscape-heading{display:none}
-.explore-workspace{flex:1;min-height:0;position:relative}
-.reading-pane,.curiosity-index{height:100%;overflow:auto;overscroll-behavior:contain;padding:0 20px max(40px,env(safe-area-inset-bottom));background:white}
+.reading-pane,.curiosity-index{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 20px max(40px,env(safe-area-inset-bottom));background:white}
 .question-browse-mode .reading-pane{display:none}
-.reading-empty{max-width:880px;margin:30px auto;color:var(--muted);display:grid;gap:8px}
 .detail{max-width:80ch;margin:0 auto;padding:14px 0 32px;font-size:16px;line-height:1.65;overflow-wrap:anywhere;--reading-indent:12px}
 .detail h2{font-size:clamp(24px,3.5vw,30px);font-weight:500;letter-spacing:-.35px;line-height:1.3;margin:8px 0 12px;padding-bottom:9px;border-bottom:1px solid var(--line)}
 .detail h3,.detail h4{font-size:1em;line-height:1.4;font-weight:600;margin:14px 0 6px}.detail p{margin:0 0 .8em;white-space:pre-wrap}.detail ul,.detail ol{padding-left:22px;margin:6px 0 12px}.detail li{margin:0 0 .35em}
@@ -67,8 +61,7 @@ a{color:var(--blue);overflow-wrap:anywhere}input:not([type=checkbox]):not([type=
 .kami-source-links{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;margin:4px 0 10px}.kami-reference-context{margin:10px 0 12px 12px;scroll-margin-top:16px}.kami-reference-context-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;font-size:14px}.kami-reference-back{font-size:12px;margin-left:8px;text-decoration:none}.kami-reference-context:focus,.kami-glossary:focus{outline:1px solid #c8d8eb;outline-offset:5px}.kami-glossary-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:6px 18px}.kami-glossary-item dt{font-size:14px;font-weight:550}.kami-glossary-item dd{margin:2px 0 8px;font-size:13px;color:#454545}.kami-glossary-browse{border:0;background:none;color:var(--blue);font-size:12px;min-height:30px;padding:2px 5px}
 .kami-aux,.kami-original{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.kami-original{margin:12px 0 0;font-size:12px}.kami-original a{color:var(--muted);text-decoration:none}.kami-original a:hover{text-decoration:underline}
 .curiosity-index-heading,.curiosity-results{max-width:880px;margin:auto}.curiosity-index-heading{position:sticky;top:0;background:white;z-index:2;padding:12px 0 6px}.curiosity-index-heading h2{font-size:22px;font-weight:500;margin:4px 0 8px}.curiosity-index-heading>p,.catalog-count,#curiosity-match-count{font-size:13px;color:var(--muted);margin:5px 0}
-#catalog-search,#curiosity-search{width:100%;min-height:42px}.kami-domain-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.kami-domain-row select{border:0;max-width:calc(100% - 48px);padding:8px 0}.kami-icon{border:0;background:transparent;min-width:44px;min-height:44px;padding:8px}
-.curiosity-modes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 8px}.curiosity-modes button{border:0;border-radius:24px;background:transparent;color:#666;padding:8px 16px}.curiosity-modes button[aria-pressed=true]{background:#f0f0f0;color:#141414;font-weight:650}
+#library-search,#curiosity-search{width:100%;min-height:42px}#library-results{max-height:42vh;overflow:auto}
 .curiosity-card-grid{display:block}.curiosity-card{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:58px;padding:13px 2px;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;background:white;font-weight:450;line-height:1.4}.curiosity-card::after{content:'›';font-size:22px;color:#777;flex:none}.curiosity-card:hover{background:#f8f8f8}.curiosity-set-card{display:block;position:relative;padding-right:28px}.curiosity-set-card strong{font-weight:500}.curiosity-set-card span{display:block;font-size:13px;color:var(--muted);margin-top:4px}.curiosity-set-card::after{position:absolute;right:4px;top:50%;transform:translateY(-50%)}
 .curiosity-group,.catalog-section{margin:16px 0 24px}.curiosity-group>summary,.catalog-section h3,.catalog-section summary{font-size:15px;color:var(--muted);font-weight:600;margin:0 0 6px;padding:8px 0}.curiosity-empty{color:var(--muted);padding:16px 0}
 .glossary-category{border:1px solid var(--line);border-radius:8px;margin:10px 0}.glossary-category>summary{padding:12px 14px;font-size:14px;font-weight:550}.glossary-term-list{display:flex;flex-wrap:wrap;gap:7px;padding:10px}.glossary-term-button{font-size:13px;min-height:34px;padding:6px 10px;background:#f7f8fa}.glossary-term-button.unmapped{background:#fff5e0;border-color:#e8d3a6}.glossary-term-detail h3{font-size:22px;font-weight:500}.glossary-term-detail h4{font-size:14px}.glossary-term-detail p{line-height:1.55}
@@ -78,65 +71,24 @@ a{color:var(--blue);overflow-wrap:anywhere}input:not([type=checkbox]):not([type=
 .reader-dialog{position:fixed;inset:0;background:#1e33495c;z-index:100;display:grid;place-items:center;padding:16px}.reader-dialog>section{background:white;border-radius:12px;padding:20px;width:min(750px,100%);max-height:calc(100dvh - 32px);overflow:auto;box-shadow:0 20px 60px #122a4038}.reader-dialog h2{font-size:20px;margin:0 0 6px}.reader-dialog .reader-top{display:flex;justify-content:space-between;align-items:start;gap:8px}.reader-dialog .reader-top p{margin:0}
 .loader{display:grid;gap:8px;margin:12px 0}.loader #source,.loader button,.loader .local-button,#choices{width:100%}.local-button{text-align:center;cursor:pointer;border:1px solid var(--line);padding:10px;border-radius:7px}.library-label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px}.library-explainer{font-size:12px;color:var(--muted);margin-top:16px}
 .reader-filter{display:flex;align-items:center;gap:10px;margin-top:13px}.reader-filter input{flex:1;width:100%}.reader-list{display:grid;gap:8px;max-height:48vh;overflow:auto;margin:10px 0}.reader-group{border:1px solid var(--line);border-radius:8px}.reader-group>summary{display:flex;justify-content:space-between;gap:6px;padding:10px 12px;background:#f6f7f8;font-size:14px}.reader-group>summary small{color:var(--muted)}.reader-group-body{padding:8px;display:grid;gap:7px}.reader-entry{display:flex;gap:10px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:6px}.reader-text{flex:1;min-width:0}.reader-entry strong{font-size:14px}.reader-entry small{display:block;font-size:12px;color:var(--muted);margin:4px 0}.reader-entry p{white-space:pre-wrap;font-size:13px}.reader-controls,.reader-buttons{display:flex;flex-wrap:wrap;gap:6px}.reader-controls button,.reader-buttons button{font-size:13px}.reader-note-preview{font-size:13px}.reader-transfer{border-top:1px solid var(--line);padding-top:12px}.reader-transfer p,.reader-message{font-size:12px;color:var(--muted)}.reader-message.error{color:#a53f2c}
-.activity-pane{position:fixed;bottom:12px;left:12px;z-index:55;width:min(340px,calc(100vw - 24px));max-height:min(55dvh,450px);background:white;border:1px solid var(--line);border-radius:9px;box-shadow:0 6px 24px #18375020;padding:10px 12px;overflow:auto;color:#333}.activity-pane.attention{border-color:#d18a67}.activity-heading{display:flex;align-items:center;justify-content:space-between;gap:5px}#activity-toggle{display:flex;align-items:center;gap:7px;border:0;background:none;padding:0;min-height:28px;font-size:12px;text-align:left;min-width:0}#activity-title{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#activity-dot{color:#3e9472}#activity-dot.error{color:#c66a35}.activity-controls button{min-height:28px;padding:2px 6px}.activity-body{font-size:12px;line-height:1.5}.activity-body p{overflow-wrap:anywhere;margin:7px 0}#activity-entries{max-height:150px;overflow:auto}.activity-error{color:#a83b20}#activity-copy{font-size:12px;min-height:32px}.activity-pane.collapsed{width:auto;max-width:42px;height:40px;padding:5px 10px;overflow:hidden}.activity-pane.collapsed .activity-body,.activity-pane.collapsed .activity-controls,.activity-pane.collapsed #activity-title{display:none}
-@media(max-width:600px){.top{padding:9px 12px}.top h1{font-size:18px}.top-actions button{font-size:13px;padding:7px 9px}.reading-pane,.curiosity-index{padding-left:16px;padding-right:16px}.detail{--reading-indent:8px}.atlas-toolbar button{font-size:11px;padding:5px}.landscape-heading{padding:4px 12px;gap:4px}.reader-entry{flex-wrap:wrap}.reader-text{flex-basis:100%}.reader-dialog{padding:0;place-items:end center}.reader-dialog>section{border-radius:16px 16px 0 0;max-height:92dvh}.reader-actions .icon-action{width:34px;min-width:34px}}
 </style></head>
 <body class="atlas-shell">
 <header class="top">
-  <div class="brand"><div><h1 id="viewer-brand">Knowledge Atlas</h1></div></div>
-  <div class="top-actions"><button id="reader-open" type="button">★ <span>Saved</span><span class="reader-count" id="reader-count"></span></button><button id="library-open" type="button">☰ <span>Library</span></button></div>
+  <div class="brand"><div><h1>Knowledge Atlas</h1></div></div>
+  <div class="top-actions"><button id="contents-open" type="button">Contents</button><button id="reader-open" type="button">★ <span>Saved</span><span class="reader-count" id="reader-count"></span></button><button id="library-open" type="button">☰ <span>Library</span></button></div>
 </header>
-<div class="status" role="status" id="status">Opening your question tree…</div>
+<div id="status" role="status" hidden></div>
 <main class="journey" id="view">
-  <div class="landscape-heading">
-    <div class="atlas-heading"><h2 id="collection-title">Your question landscape</h2></div>
-    <nav class="atlas-toolbar" aria-label="Reader navigation">
-      <button id="history-back" type="button" title="Return to previous domain or collection" aria-label="Navigate back" disabled>← Back</button>
-      <button id="history-forward" type="button" title="Return to next domain or collection" aria-label="Navigate forward" disabled>Forward →</button>
-      <button id="catalog-home" type="button" hidden>All collections</button>
-    </nav>
+ <section id="curiosity-index" class="curiosity-index" hidden>
+  <div class="curiosity-index-heading">
+   <h2 id="collection-title">Contents</h2>
+   <input id="curiosity-search" type="search" placeholder="Search questions, resources and concepts" autocomplete="off">
+   <p id="curiosity-match-count"></p>
   </div>
-  <div class="explore-workspace">
-    <section id="collection-index" class="curiosity-index" aria-label="Collection navigator" hidden>
-      <div class="curiosity-index-heading">
-        <h2 id="catalog-title">Explore collections</h2>
-        <p id="catalog-description">Choose a subject, investigation or project landscape.</p>
-        <input id="catalog-search" class="catalog-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search domains, projects, and investigations" aria-label="Search collections">
-        <p id="catalog-count" class="catalog-count" aria-live="polite"></p>
-      </div>
-      <div id="catalog-results" class="curiosity-results"></div>
-    </section>
-    <section id="curiosity-index" class="curiosity-index" aria-label="Question and vocabulary browser" hidden>
-      <div class="curiosity-index-heading">
-        <div class="kami-domain-row" id="kami-domain-row" hidden><select id="kami-domain" aria-label="Choose domain"></select><button type="button" class="kami-icon" id="kami-search-toggle" aria-label="Search" title="Search"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></div>
-        <div class="curiosity-modes" role="group" aria-label="Browse by questions or vocabulary">
-          <button id="curiosity-mode-cases" type="button" aria-pressed="false" hidden>Cases</button><button id="curiosity-mode-questions" type="button" aria-pressed="true">Questions</button>
-          <button id="curiosity-mode-tacits" type="button" aria-pressed="false" hidden>Tacits</button><button id="curiosity-mode-terms" type="button" aria-pressed="false" hidden>Vocabulary</button>
-        </div>
-        <div class="curiosity-search-row">
-          <input id="curiosity-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search questions or technical terms" aria-label="Search questions and linked concepts">
-        </div>
-        <p id="curiosity-match-count" aria-live="polite"></p>
-      </div>
-      <div id="curiosity-results" class="curiosity-results"></div>
-    </section>
-    <section class="reading-pane" aria-label="Reader">
-      <div id="inspector-empty" class="reading-empty"><strong>Open a collection</strong><span>Choose a question or resource from the library.</span></div>
-      <section id="detail" class="detail journey-content" aria-label="Selected question details" hidden></section>
-    </section>
-  </div>
+  <div id="curiosity-results" class="curiosity-results"></div>
+ </section>
+ <section class="reading-pane"><section id="detail" class="detail" hidden></section></section>
 </main>
-<aside id="activity-pane" class="activity-pane collapsed" aria-label="Recent actions and troubleshooting">
-  <div class="activity-heading">
-    <button id="activity-toggle" type="button" title="Show activity" aria-expanded="false"><span id="activity-dot" aria-hidden="true">●</span><strong id="activity-title">Ready</strong></button>
-    <div class="activity-controls"><button id="activity-pin" type="button" title="Keep activity expanded" aria-label="Pin activity pane" aria-pressed="false">📌</button></div>
-  </div>
-  <div class="activity-body">
-    <p id="activity-message" role="status" aria-live="polite">The atlas is ready.</p>
-    <details id="activity-details"><summary>Recent activity (<span id="activity-count">0</span>)</summary><div id="activity-entries" role="log" aria-label="Activity history"></div></details>
-    <button id="activity-copy" type="button" title="Copy recent activity and diagnostics">Copy diagnostics</button>
-  </div>
-</aside>
 <div id="library-dialog" class="reader-dialog" hidden><section role="dialog" aria-modal="true" aria-labelledby="library-title">
   <div class="reader-top"><div><h2 id="library-title">Your library</h2><p class="muted">Pick a topic or bring your own GitHub tree.</p></div><button id="library-close" type="button">Close</button></div>
   <form class="loader" id="loadForm"><label for="source" class="tiny">GitHub repository or JSON URL</label><input id="source" type="text" spellcheck="false" placeholder="https://github.com/…"><button type="submit" class="primary">Open</button>
@@ -161,10 +113,10 @@ a{color:var(--blue);overflow-wrap:anywhere}input:not([type=checkbox]):not([type=
       <span class="tiny muted" id="private-repo-status" role="status">Not unlocked</span>
     </div>
   </details>
-  <label for="choices" class="library-label">Explore a collection</label><select id="choices" aria-label="Choose a tree" class="hidden"></select>
-  <div class="library-explainer">Your notes stay in this browser. Use Saved to export them to another device.</div>
+  
+  <input id="library-search" type="search" placeholder="Find a collection" aria-label="Find a collection"><div id="library-results"></div><details><summary>Diagnostics</summary><button id="activity-copy" type="button">Copy diagnostics</button><pre id="diagnostics"></pre></details>
 </section></div>
-<span id="sourceMeta" class="hidden"></span>
+
 <div id="reader-dialog" class="reader-dialog" hidden>
   <section role="dialog" aria-modal="true" aria-labelledby="reader-title">
     <div class="reader-top"><div><h2 id="reader-title">My interests & notes</h2><div class="tiny muted">Only explicitly saved interests and notes. Navigating a question does not mark it as interesting.</div></div><button type="button" id="reader-close">Close</button></div>
@@ -182,11 +134,11 @@ a{color:var(--blue);overflow-wrap:anywhere}input:not([type=checkbox]):not([type=
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const state={tree:null,guide:null,selected:null,detailOpen:false,curiosityData:null,curiosityEntry:null,curiositySearch:'',glossary:null,termById:new Map(),glossaryMode:'questions',glossarySelected:null,url:null,repo:null,ref:null,files:[],views:null,activeView:null,currentSource:null,index:new Map(),children:new Map(),parent:new Map()};
+const state={tree:null,guide:null,selected:null,detailOpen:false,glossary:null,termById:new Map(),url:null,repo:null,views:null,activeView:null,currentSource:null,index:new Map(),children:new Map(),parent:new Map()};
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e}
 function clear(node){node.replaceChildren()}
 function setStatus(s,error=false){
- $('status').textContent=s;$('status').classList.toggle('err',!!error);
+ $('status').textContent=s;$('status').hidden=!error;
  if(s)activity(String(s),error?'error':'info');
 }
 function safeHref(u){try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:null}catch{return null}}
@@ -672,44 +624,16 @@ function viewList(manifest,paths){
  }
  return views;
 }
-function makeCuriosityProjection(data,entry){
- const catalogue=data.curiosity_atlas||{};
- const canonical=new Map([...(data.nodes||[]),...(catalogue.entries||[])].map(n=>[n.id,n])),nodes=[],edges=[];
- const rootId=entry?.id||(data.id||'research').toUpperCase()+'-CURI-HOME';
- nodes.push({...entry,id:rootId,parent_id:null,kind:entry?.kind||(entry?'curiosity_entry':'curiosity_home'),
-  question:entry?title(entry):'Explore research questions',why:entry?.why||entry?.context||((entry?.answer?.length||entry?.worked_solution?.length)?undefined:catalogue.purpose||'Start from an everyday question.'),
-  question_type:entry?.question_type,task_scope:entry?.task_scope,success_criterion:entry?.success_criterion,
-  answer:entry?.answer,worked_solution:entry?.worked_solution,htmlet:entry?.htmlet,
-  references:entry?recordReferences(entry):[],
-  status:entry?.status||'navigation_question',term_ids:entry?.term_ids||[]});
- const used=new Set([rootId]);
- // All relationships are ordinary record links.
- function attachStudy(studyId,parentId,why){
-  const existing=canonical.get(studyId);
-  if(!existing)throw Error('Unresolved technical case '+studyId);
-  if(used.has(studyId)){if(parentId!==studyId)edges.push({from:parentId,to:studyId,type:'related_mechanism',reason:why||''});return}
-  nodes.push({...existing,why:existing.why||existing.context,parent_id:parentId});used.add(studyId);
-  edges.push({from:parentId,to:studyId,type:'explained_by',reason:why||''});
- }
- if(entry){
-  // The same record owns its ordinary relationships at every level.
-  for(const studyId of new Set([...(entry.target_ids||[]),...[...canonical.values()].filter(c=>c.parent_id===rootId).map(c=>c.id)]))if(!used.has(studyId))attachStudy(studyId,rootId);
-  // Canonical hierarchy and direct targets also compose below the first level.
-  for(let i=1;i<nodes.length;i++){
-   const n=nodes[i];const children=[...(n.target_ids||[]),...[...canonical.values()].filter(c=>c.parent_id===n.id).map(c=>c.id)];
-   for(const id of new Set(children))if(id!==n.id)attachStudy(id,n.id);
-  }
-  for(const rel of data.relations||data.connections||[])if(used.has(rel.from)&&used.has(rel.to)&&rel.from!==rel.to)edges.push({...rel,type:rel.type||rel.relationship||'related'});
- }
- return {...data,id:'curiosity:'+rootId,title:entry?'Investigating · '+title(entry):(data.title||'Research')+' · Explore questions',
-  root:rootId,kind:'curiosity_projection',nodes,canonical_nodes:[...(data.nodes||[]),...(catalogue.entries||[])],
-  curiosity_entry:entry||null,connections:edges,edges};
+function canonicalBook(data){
+ const entries=(data.curiosity_atlas?.entries||[]).map(n=>({...n,entry:true}));
+ const nodes=[...(data.nodes||[]),...entries];
+ return {...data,nodes,root:data.root||nodes.find(n=>!n.parent_id)?.id};
 }
 // Domain glossaries stay separate from research trees and are loaded once per
 // collection per session. Search keeps the semantics of distinct term IDs.
 const glossaryCache=new Map();
 async function loadDomainGlossary(r,view,data){
- if(!data?.curiosity_atlas)return null;
+ if(!data?.curiosity_atlas&&!view.glossary_file&&!data.glossary&&!data.glossary_path)return null;
  const relative=view.glossary_file||data.glossary_path||data.glossary||(view.file.startsWith('Domains/')&&!view.file.endsWith('/domain.json')?view.file.replace(/\.json$/,'.glossary.json'):'glossary.json');
  const folder=view.file.slice(0,view.file.lastIndexOf('/')+1);
  const path=/^(?:Investigations|Collections|Resources|Domains|Axioms|Projects)\//.test(relative)?relative:folder+relative;
@@ -765,426 +689,88 @@ function glossaryTermScore(term,query){
  const related=(term.related_ids||[]).map(id=>state.termById.get(id)).filter(Boolean);
  return searchRank(query,[[10,searchableText(term)],[6,term.definition],[4,term.category],[2,related.map(termText).join(' ')]]);
 }
-function glossaryLinkedRecords(termId){
- const d=state.curiosityData||{};
- const questions=(d.curiosity_atlas?.entries||[]).filter(x=>(x.term_ids||[]).includes(termId));
- const technical=(d.nodes||[])
-  .filter(x=>(x.term_ids||[]).includes(termId));
- return {questions,technical};
-}
-function openGlossaryTerm(id){
- if(!state.termById.has(id))return;
- state.glossaryMode='terms';state.glossarySelected=id;
- renderCuriosityIndex();
- const url=new URL(location.href);url.searchParams.set('term',id);
- try{history.replaceState(null,'',url.toString())}catch{}
-}
-function renderGlossaryBrowser(){
- const results=$('curiosity-results');
- const glossary=state.glossary,query=state.curiositySearch.trim();
- if(!glossary){results.append(el('p','curiosity-empty','No glossary is available for this collection. Questions remain searchable.'));return}
- if(state.glossarySelected){
-  const term=state.termById.get(state.glossarySelected);
-  if(term){
-   const back=el('button','glossary-back','← All vocabulary');back.type='button';
-   back.onclick=()=>{
-    state.glossarySelected=null;
-    const url=new URL(location.href);url.searchParams.delete('term');
-    try{history.replaceState(null,'',url.toString())}catch{}
-    renderCuriosityIndex();
-   };
-   results.append(back);
-   const section=el('section','glossary-term-detail');
-   section.append(el('h3','',term.label));
-   if(term.definition)section.append(el('p','',term.definition));
-   if(term.aliases?.length)section.append(el('p','muted','Also called: '+term.aliases.join(' · ')));
-   section.append(el('p','muted',hasQuestionBook()?term.category:term.category+' · '+term.id));
-   const linked=glossaryLinkedRecords(term.id);
-   if(linked.questions.length){
-    section.append(el('h4','','Questions using this concept ('+linked.questions.length+')'));
-    const grid=el('div','curiosity-card-grid');
-    for(const q of linked.questions){
-     const b=el('button','curiosity-card',q.question);b.type='button';
-     b.onclick=()=>openCuriosityEntry(q.id);grid.append(b);
-    }
-    section.append(grid);
-   }
-   if(linked.technical.length){
-    section.append(el('h4','','Technical investigations ('+linked.technical.length+')'));
-    const grid=el('div','glossary-term-list');
-    for(const n of linked.technical.slice(0,30)){
-     const b=el('button','glossary-term-button',n.question||n.title||n.id);b.type='button';
-     b.onclick=()=>openResearchTarget(n.id);grid.append(b);
-    }
-    section.append(grid);
-   }
-   if(!linked.questions.length&&!linked.technical.length)section.append(
-    el('p','muted','Vocabulary discovery only: this concept has no mapped question yet.'));
-   results.append(section);
-   $('curiosity-match-count').textContent=linked.questions.length+
-    ' linked curiosities · '+linked.technical.length+' related records';
-   return;
-  }
-  state.glossarySelected=null;
- }
- const termScores=query?new Map(glossary.terms.map(t=>[t.id,glossaryTermScore(t,query)])):null;
- const matching=glossary.terms.filter(t=>!termScores||termScores.get(t.id)>0),groups=new Map();
- if(termScores)matching.sort((a,b)=>termScores.get(b.id)-termScores.get(a.id));
- const mapped=new Set();
- for(const n of [...(state.curiosityData?.curiosity_atlas?.entries||[]),...(state.curiosityData?.nodes||[])])
-  for(const id of n.term_ids||[])mapped.add(id);
- for(const term of matching){
-  const category=term.category||'Other';
-  if(!groups.has(category))groups.set(category,[]);
-  groups.get(category).push(term);
- }
- const groupEntries=[...groups];
- for(const [category,terms] of groupEntries){
-  const section=el('details','glossary-category');
-  section.open=!!query||groups.size<=2;
-  section.append(el('summary','',category+' · '+terms.length));
-  const grid=el('div','glossary-term-list');
-  terms.sort((a,b)=>termScores?(termScores.get(b.id)-termScores.get(a.id)||a.label.localeCompare(b.label)):a.label.localeCompare(b.label));
-  for(const term of terms){
-   const unmatched=!mapped.has(term.id);
-   const b=el('button','glossary-term-button'+(unmatched?' unmapped':''),term.label);b.type='button';
-   b.title=(term.definition?term.definition+' · ':'')+(term.aliases?.length?'Also called '+term.aliases.join(', '):term.label)
-    +(unmatched?' · No mapped research route in this view':'');
-   b.onclick=()=>openGlossaryTerm(term.id);grid.append(b);
-  }
-  section.append(grid);results.append(section);
- }
- $('curiosity-match-count').textContent=matching.length+' vocabulary terms';
- if(!matching.length)results.append(el('p','curiosity-empty','No matching term in this glossary.'));
-}
-function hasQuestionBook(){
- return state.activeView?.projection?.shape==='curiosities'&&!!state.curiosityData?.curiosity_atlas;
-}
+function hasQuestionBook(){return state.activeView?.projection?.shape==='curiosities'}
 function hasRecordReader(){return state.activeView?.projection?.shape==='record'}
-function readerSurface(){return !!state.tree||hasQuestionBook()||hasRecordReader()}
+function openGlossaryTerm(id){
+ const term=state.termById.get(id);if(!term)return;
+ showCuriosityIndex(true);
+ const results=$('curiosity-results');clear(results);
+ const back=el('button','glossary-back','‹ Contents');back.onclick=renderCuriosityIndex;results.append(back);
+ results.append(el('h2','',term.label),el('p','',term.definition||''));
+ if(term.aliases?.length)results.append(el('p','muted','Also called: '+term.aliases.join(' · ')));
+ for(const id of term.related_ids||[]){const related=state.termById.get(id);if(related){const b=el('button','glossary-term-button',related.label);b.onclick=()=>openGlossaryTerm(id);results.append(b)}}
+ for(const n of state.index.values())if(n.term_ids?.includes(term.id))results.append(recordButton(n));
+}
 function mappedDestination(node){
  if(!node?.url||!state.repo)return null;
  return (state.views||[]).find(v=>v.file&&repoUrl(state.repo,v.file)===node.url&&v.id!==state.activeView?.id)||null;
 }
-function bookPickerGroups(views){
- const books=(views||[]).filter(v=>v.projection?.shape==='curiosities');
- const roots=books.filter(v=>!v.atlas_file),groups=[],used=new Set();
- for(const v of roots){const children=books.filter(c=>c.atlas_file===v.file);groups.push({root:v,children});used.add(v.id);for(const c of children)used.add(c.id)}
- for(const v of books)if(!used.has(v.id))groups.push({root:v,children:[]});
- return groups;
-}
-function caseSurvey(view=state.activeView){return view?.default_mode==='cases'}
-function kamiConstituent(entry){return entry.task_scope==='capability_family'&&entry.applied_challenge!==true}
-function kamiTacit(entry){return !kamiConstituent(entry)&&!!(entry.worked_solution?.length||entry.applied_challenge===true)}
-function kamiPractice(entry){return kamiTacit(entry)||kamiConstituent(entry)}
-function kamiMode(mode){
- state.glossaryMode=mode;state.glossarySelected=null;state.curiositySearch='';$('curiosity-search').value='';
- const url=new URL(location.href);for(const key of ['term','curiosity','set'])url.searchParams.delete(key);url.hash='';
- try{history.replaceState(null,'',url.toString())}catch{}
- renderCuriosityIndex();
-}
-function updateKamiChrome(browsing){
- const enabled=hasQuestionBook();
- document.body.classList.toggle('kami-book',readerSurface());
- $('viewer-brand').textContent='Knowledge Atlas';
- $('kami-domain-row').hidden=!enabled;
- $('curiosity-mode-cases').hidden=!enabled||!caseSurvey();
- $('curiosity-mode-tacits').hidden=!enabled||!(state.curiosityData?.curiosity_atlas?.entries||[]).some(kamiPractice);
- $('curiosity-mode-terms').textContent='Glossary';
- $('curiosity-search').closest('.curiosity-search-row').hidden=enabled&&!state.curiositySearch&&!state.kamiSearchOpen;
- if(!enabled)return;
- if(browsing)document.body.classList.remove('kami-reading');
- const picker=$('kami-domain');clear(picker);
- const option=(v,host,label)=>{const o=el('option','',label||v.short_title||v.title);o.value=v.id;host.append(o)};
- if(state.catalogHome)option({id:'__catalog'},picker,'All collections…');
- for(const {root,children} of bookPickerGroups(state.views)){
-  if(!children.length){option(root,picker);continue}
-  const group=el('optgroup');group.label=root.short_title||root.title;picker.append(group);
-  option(root,group,(root.short_title||root.title)+' — all');for(const child of children)option(child,group);
- }
- picker.value=state.activeView?.id||'';
-}
-function renderCaseSurvey(results){
- const cases=(state.curiosityData?.nodes||[]).filter(n=>n.kind==='ai_use_case');
- const q=state.curiositySearch.trim().toLowerCase();
- const labels=['Everyday AI use','Practical tools and builds','Exceptional independent builders and cross-domain work','Frontier breakthroughs'];
- const matching=cases.filter(n=>curiosityMatches(n,q));if(q)matching.sort((a,b)=>glossaryScore(b,q)-glossaryScore(a,q));
- if(!matching.length){results.append(el('p','curiosity-empty','No matching cases.'));return}
- for(let tier=1;tier<=4;tier++){
-  const entries=matching.filter(n=>Number(n.tier)===tier);if(!entries.length)continue;
-  const host=el('details','curiosity-group');host.open=!!q||new Set(cases.map(n=>n.tier)).size===1;
-  host.append(el('summary','','Tier '+tier+' — '+labels[tier-1]+' ('+entries.length+')'));
-  for(const n of entries){const card=el('button','curiosity-card');card.type='button';card.append(el('span','kami-question-label',title(n)));appendKamiReaderMarks(card,n.id);card.onclick=()=>openCuriosityEntry(n.id);host.append(card)}
-  if(tier===1){const basis=(state.views||[]).find(v=>v.id==='cool-ai-generating-set');if(basis){const b=el('button','curiosity-card','Workflow generating set');b.type='button';b.onclick=()=>readMappedDestination(basis);host.append(b)}}
-  results.append(host);
- }
-}
-function renderKamiEntries(data,results){
- const entries=(data.entries||[]).filter(e=>state.glossaryMode==='tacits'?kamiTacit(e):!kamiPractice(e)).filter(e=>curiosityMatches(e,state.curiositySearch));
- if(state.curiositySearch.trim())entries.sort((a,b)=>glossaryScore(b,state.curiositySearch)-glossaryScore(a,state.curiositySearch));
- const grid=el('div','curiosity-card-grid');
- for(const entry of entries){const card=el('button','curiosity-card');card.type='button';card.append(el('span','kami-question-label',entry.question));appendKamiReaderMarks(card,entry.id);card.onclick=()=>openCuriosityEntry(entry.id);grid.append(card)}
- results.append(grid);
- if(!entries.length&&state.glossaryMode!=='tacits')results.append(el('p','curiosity-empty','No matching questions.'));
- if(state.glossaryMode==='tacits'){
-  const constituent=(data.entries||[]).filter(e=>kamiConstituent(e)&&curiosityMatches(e,state.curiositySearch));
-  if(!entries.length&&!constituent.length)results.append(el('p','curiosity-empty',state.curiositySearch?'No matching challenges.':'No applied challenges have been written for this book yet.'));
-  if(constituent.length){
-   const fold=el('details','curiosity-group');fold.open=!!state.curiositySearch.trim()||!entries.length;
-   fold.append(el('summary','','Constituent exercises'));
-   for(const e of constituent){const b=el('button','curiosity-card');b.type='button';b.append(el('span','kami-question-label',e.question));appendKamiReaderMarks(b,e.id);b.onclick=()=>openCuriosityEntry(e.id);fold.append(b)}
-   results.append(fold);
-  }
- }
+function recordButton(n){
+ const button=el('button','curiosity-card');button.append(el('span','kami-question-label',title(n)));appendKamiReaderMarks(button,n.id);button.onclick=()=>select(n.id);return button;
 }
 function renderCuriosityIndex(){
- const data=state.curiosityData?.curiosity_atlas;
- if(!data)return;
- const results=$('curiosity-results');
- clear(results);
- const vocabularyReady=!!state.glossary?.terms?.length;
- updateKamiChrome(true);
- $('curiosity-mode-cases').setAttribute('aria-pressed',String(state.glossaryMode==='cases'));
- $('curiosity-mode-tacits').setAttribute('aria-pressed',String(state.glossaryMode==='tacits'));
- $('curiosity-mode-terms').hidden=!vocabularyReady;
- $('curiosity-mode-questions').setAttribute('aria-pressed',String(state.glossaryMode==='questions'));
- $('curiosity-mode-terms').setAttribute('aria-pressed',String(state.glossaryMode==='terms'));
- $('curiosity-search').placeholder=state.glossaryMode==='terms'?'Search terms or descriptions':'Search questions or descriptions';
- if(state.glossaryMode==='terms'&&vocabularyReady){renderGlossaryBrowser();return}
- if(caseSurvey()&&state.glossaryMode==='cases'){renderCaseSurvey(results);return}
- renderKamiEntries(data,results);
+ const host=$('curiosity-results');clear(host);
+ const query=$('curiosity-search').value.trim();
+ const records=[...state.index.values()];
+ const entries=query?records:records.filter(n=>n.entry!==false&&(hasQuestionBook()?n.entry===true||n.kind==='ai_use_case':!state.parent.get(n.id)||state.parent.get(n.id)===state.tree?.root));
+ const matches=entries.map(n=>[n,glossaryScore(n,query)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+ for(const [n] of matches)host.append(recordButton(n));
+ const terms=(state.glossary?.terms||[]).map(t=>[t,glossaryTermScore(t,query)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+ if(terms.length){const section=el('details','glossary-category');section.open=!!query;section.append(el('summary','','Glossary · '+terms.length));const grid=el('div','glossary-term-list');for(const [t] of terms){const b=el('button','glossary-term-button',t.label);b.onclick=()=>openGlossaryTerm(t.id);grid.append(b)}section.append(grid);host.append(section)}
+ $('curiosity-match-count').textContent=matches.length+' records · '+terms.length+' terms';
 }
 function showCuriosityIndex(open){
- const pane=$('curiosity-index');
- pane.hidden=!open;
- updateKamiChrome(open);
- document.body.classList.toggle('kami-reading',readerSurface()&&!open);
+ $('curiosity-index').hidden=!open;
  $('view').classList.toggle('question-browse-mode',open);
- if(open&&state.curiosityData){
-  const view=state.activeView;
-  const domain=view?.atlas_file?view.short_title:view?.title?.split(' — ')[0];
-  if(domain)$('collection-title').textContent=domain+' · Questions';
-  renderCuriosityIndex();
- }else if(state.tree){$('collection-title').textContent=state.tree.title||state.currentSource?.title||'Explore';state.detailOpen=true;renderDetail();}
+ $('detail').hidden=open;
+ if(open){$('collection-title').textContent=state.activeView?.title||state.tree?.title||'Contents';renderCuriosityIndex()}
 }
-
-// Every question is opened by its current record ID.
-function researchEntryProjection(data,selection,view){
- if(!selection)return {tree:makeCuriosityProjection(data,null),title:view.title};
- const entry=[...(data.curiosity_atlas?.entries||[]),...(data.nodes||[])].find(e=>e.id===selection.id);
- if(!entry)throw Error('Unknown question '+selection.id);
- return {tree:makeCuriosityProjection(data,entry),title:title(entry)};
+function renderLibrary(){
+ const host=$('library-results');clear(host);
+ const q=$('library-search').value.trim();
+ const views=(state.views||[]).map(v=>[v,searchRank(q,[[10,v.title],[5,v.file]])]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+ for(const [v] of views){const b=el('button','curiosity-card',v.title);b.onclick=()=>loadMapped(state.repo,v).then(()=>$('library-dialog').hidden=true).catch(e=>setStatus(e.message,true));host.append(b)}
 }
-function openResearchSelection(selection){
- const data=state.curiosityData,view=state.activeView,r=state.repo;
- if(!data||!view||!r||view.projection?.shape!=='curiosities'){
-  setStatus('Research questions are unavailable',true);return;
- }
- try{
-  const projection=researchEntryProjection(data,selection,view);
-  if(!isTree(projection.tree))throw Error('The selected entry has no navigable nodes');
-  state.curiosityEntry=selection;
-  if(selection){
-  if(hasQuestionBook()&&selection.kind==='question'){
-   const entry=data.curiosity_atlas.entries.find(e=>e.id===selection.id);
-   if(entry)state.glossaryMode=kamiPractice(entry)?'tacits':'questions';else if(caseSurvey(view))state.glossaryMode='cases';
-  }else if(!hasQuestionBook()||state.glossaryMode==='terms')state.glossaryMode='questions';
-  state.glossarySelected=null
- }
-  openTree(projection.tree,projection.tree.routes?.length?projection.tree:null,projection.title,{type:'github',repo:r.owner+'/'+r.repo,
-   branch:r.branch,file:view.file,view_id:view.id,title:projection.title});
-  state.url=repoUrl(r,view.file);
-  updateToolbar();showCuriosityIndex(!selection);
-  // Read an authored answer immediately, with the technical routes still on the map.
-  if(selection?.kind==='question'&&(hasQuestionBook()||projection.tree.nodes[0]?.answer?.length||projection.tree.nodes[0]?.worked_solution?.length))select(projection.tree.root);
-  $('choices').value=view.id;
-  const url=new URL(location.href),params=url.searchParams;
-  params.set('view',view.id);
-  if(selection?.kind==='question')params.set('curiosity',selection.id);else params.delete('curiosity');
-  params.delete('term');url.hash='';
-  try{history.replaceState(null,'',url.toString())}catch{}
-  setStatus(selection?'Investigating '+projection.title+' · '+projection.tree.nodes.length+' navigable nodes':'Browse '+(data.curiosity_atlas?.entries?.length||0)+' research questions');
-  activity('Opened '+(selection?selection.kind+' '+selection.id:'question browser'));
- }catch(err){setStatus('Could not open this entry: '+err.message,true)}
+function openLibrary(){renderLibrary();$('library-dialog').hidden=false}
+function updateURL(id=null,term=null){
+ const r=state.repo,v=state.activeView;if(!r||!v)return;
+ const u=new URL(location.href);u.search='';
+ u.searchParams.set('repo','https://github.com/'+r.owner+'/'+r.repo);
+ u.searchParams.set('view',v.id);
+ if(id)u.hash='node='+encodeURIComponent(id);else u.hash='';
+ if(term)u.searchParams.set('term',term);
+ if(u.href!==location.href)history.replaceState(null,'',u);
 }
-function openCuriosityEntry(id){openResearchSelection({kind:'question',id})}
-
-function setChoices(choices,mapped){state.files=choices;clear($('choices'));for(const v of choices){const opt=el('option','',mapped?v.title:v);opt.value=mapped?v.id:v;$('choices').append(opt)}$('choices').classList.toggle('hidden',choices.length<2)}
-// A manifest can opt into a first-class library landing page. Every card is
-// derived from already-indexed views, so the home itself fetches no research
-// files and does not make a recursive GitHub discovery request.
-function closeCatalog(){
- state.catalogVisible=false;
- document.body.classList.remove('catalog-browse');
- $('collection-index').hidden=true;
- $('catalog-home').hidden=!state.catalogHome;
-}
-function renderCatalog(){
- if(!state.catalogHome||!state.views)return;
- const results=$('catalog-results');clear(results);
- const views=state.views,query=$('catalog-search').value.trim().toLowerCase();
- const matches=v=>searchRank(query,[[10,[v.title,v.short_title].join(' ')],[5,[v.file,v.id].join(' ')]])>0;
- const domain=views.filter(v=>v.projection?.root?.kind==='domain');
- const top=domain.filter(v=>!v.file.split('/').pop().replace(/\.json$/,'').includes('.'));
- const sub=domain.filter(v=>!top.includes(v));
- const projects=views.filter(v=>v.projection?.root?.kind==='project');
- const tacits=views.filter(v=>v.projection?.root?.kind==='tacit_book');
- const other=views.filter(v=>!domain.includes(v)&&!projects.includes(v)&&!tacits.includes(v));
- const featured=(state.catalogHome.featured||[]).map(item=>{
-  const v=views.find(v=>(item.view_id&&v.id===item.view_id)||(item.file&&v.file===item.file));
-  return v?{...v,home_label:item.label||v.short_title||v.title,home_description:item.description||''}:null;
- }).filter(Boolean);
- function group(name,items,{collapsed=false,featured=false}={}){
-  const selected=items.filter(v=>featured||matches(v));
-  if(!selected.length)return;
-  const section=el('section','catalog-section');
-  const host=collapsed?el('details',''):section;
-  if(collapsed){host.append(el('summary','',name+' ('+selected.length+')'));section.append(host)}
-  else section.append(el('h3','',name));
-  const grid=el('div','curiosity-card-grid');
-  for(const v of selected){
-   const card=el('button','curiosity-card curiosity-set-card');card.type='button';
-   card.append(el('strong','',v.home_label||v.short_title||v.title.replace(/^Domain · /,'').replace(/^Project landscape · /,'').replace(/^Applied survey · /,'').replace(/^Tacit problem set · /,'')));
-   if(v.home_description)card.append(el('span','',v.home_description));
-   card.onclick=async()=>{
-    try{await loadMapped(state.repo,v);$('choices').value=v.id;window.scrollTo(0,0)}
-    catch(error){setStatus('Could not open '+v.title+': '+error.message,true)}
-   };
-   grid.append(card);
-  }
-  host.append(grid);results.append(section);
- }
- const featuredIds=new Set(featured.map(v=>v.id));
- const remaining=items=>query?items:items.filter(v=>!featuredIds.has(v.id));
- const featuredCollections=featured.filter(v=>!domain.some(d=>d.id===v.id));
- group('Survey books',top.map(v=>featured.find(f=>f.id===v.id)||v));
- if(!query)group('Collections',featuredCollections,{featured:true});
- const nested=new Set(other.filter(v=>v.atlas_file).map(v=>v.id));
- group('Other collections',remaining(other).filter(v=>query||(!nested.has(v.id)&&!v.shared_reader_id)),{collapsed:!query});
- group('Specialized surveys',sub,{collapsed:!query});
- group('Tacit problem sets',tacits,{collapsed:!query});
- group('Applied surveys',projects,{collapsed:!query});
- $('catalog-count').textContent=query?
-  views.filter(matches).length+' matching collections':
-  top.length+' subject surveys · '+sub.length+' specialized surveys · '+tacits.length+' tacit problem sets · '+projects.length+' applied surveys';
- if(!results.children.length)results.append(el('p','curiosity-empty','No matching collections.'));
-}
-function openCatalog(){
- if(!state.catalogHome||!state.views)return;
- const navigationBefore=navigationSnapshot();
- state.catalogVisible=true;
- document.body.classList.remove('kami-book','kami-reading');document.body.classList.add('catalog-browse');$('viewer-brand').textContent='Knowledge Atlas';
- const home=state.catalogHome;
- $('catalog-title').textContent=home.title||'Explore collections';
- $('catalog-description').textContent=home.description||'Choose a subject or project landscape.';
- $('collection-title').textContent=home.title||'Explore collections';
- $('collection-index').hidden=false;
- $('curiosity-index').hidden=true;
- $('view').classList.add('question-browse-mode');
- $('catalog-home').hidden=true;
- const url=new URL(location.href);
- url.searchParams.set('repo','https://github.com/'+state.repo.owner+'/'+state.repo.repo);
- for(const key of ['view','curiosity','set','term'])url.searchParams.delete(key);
- url.hash='';
- try{history.replaceState(null,'',url.toString())}catch{}
- renderCatalog();
- setStatus('Explore '+(home.title||'collections')+' · choose a domain, project, or investigation');
- commitNavigation(navigationBefore);
-}
-
-function updateToolbar(){$('catalog-home').hidden=!state.catalogHome||state.catalogVisible}
-async function loadMapped(r,view){
- const navigationBefore=navigationSnapshot();
- setStatus('Opening '+view.title+'…');
+async function loadMapped(r,view,requested=null,term=null){
+ setStatus('Opening '+view.title);
  const data=await readMappedCorpus(r,view);
- const hasAtlas=view.projection?.shape==='curiosities'&&!!data.curiosity_atlas;
- let glossary=hasAtlas?await loadDomainGlossary(r,view,data):null;
- // Previous independent-vocabulary term URLs still work without burdening
- // the default search index with every unused seed term.
- if(view.atlas_file&&glossary){
-  const usedIds=new Set();
-  const scan=(item)=>{
-   if(Array.isArray(item)){item.forEach(scan);return}
-   if(item&&typeof item==='object')for(const [key,value] of Object.entries(item)){
-    if(key==='term_ids'&&Array.isArray(value))value.forEach(id=>usedIds.add(id));
-    else if(key!=='related_ids')scan(value);
-   }
-  };
-  scan(data.curiosity_atlas?.entries||[]);
-  scan(data.nodes||[]);
-  const selected=glossary.terms.filter(t=>usedIds.has(t.id));
-  const localIds=new Set(selected.map(t=>t.id));
-  glossary={...glossary,terms:selected.map(t=>({...t,
-   related_ids:(t.related_ids||[]).filter(id=>localIds.has(id))}))};
- }
- const requestedTerm=new URLSearchParams(location.search).get('term');
- if(hasAtlas&&glossary&&requestedTerm&&!glossary.terms.some(t=>t.id===requestedTerm)&&data.glossary_candidate_path){
-  try{
-   const baseFile=view.atlas_file||view.file;
-   const folder=baseFile.slice(0,baseFile.lastIndexOf('/')+1);
-   const pool=await readRepoFile(r,folder+data.glossary_candidate_path);
-   const seed=pool.terms?.find(t=>t.id===requestedTerm);
-   if(seed)glossary={...glossary,terms:[...glossary.terms,seed]};
-  }catch(error){activity('Archived vocabulary term unavailable','info',String(error.message||error))}
- }
- const query=new URLSearchParams(location.search),wanted=query.get('view')||'';
- const switching=!!state.activeView&&state.activeView.id!==view.id;
- const urlBelongsToView=!wanted||wanted===view.id;
- const requested=query.get('curiosity');
- const selection=hasAtlas&&urlBelongsToView&&requested?{kind:'question',id:requested}:null;
- const projected=hasAtlas?researchEntryProjection(data,selection,view):null;
- const tree=projected?projected.tree:mappedView(data,view,r);
- if(!isTree(tree))throw Error('No navigable items in '+view.file);
- let guide=hasAtlas&&data.routes?.length?data:null;
- if(!hasAtlas){
-  const guidePath=view.reference_file||data.reference_guide_path;
-  if(guidePath)try{guide=guidePath===view.file?data:await readRepoFile(r,guidePath)}catch{}
- }
- state.curiosityData=data.curiosity_atlas?data:null;
- state.curiosityEntry=hasAtlas?selection:null;
- state.glossary=glossary;state.termById=glossaryIndex(glossary);
- if(switching){
-  state.curiositySearch='';
-  state.glossaryMode='questions';state.glossarySelected=null;
-  $('curiosity-search').value='';
- }
- closeCatalog();
- state.activeView=view;state.url=repoUrl(r,view.file);state.repo=r;
- openTree(tree,guide,projected?.title||view.title,{type:'github',repo:r.owner+'/'+r.repo,
-  branch:r.branch,file:view.file,view_id:view.id,title:projected?.title||view.title});
- if(caseSurvey(view)&&!selection)state.glossaryMode='cases';else if(state.glossaryMode==='cases'&&!caseSurvey(view))state.glossaryMode='questions';
- updateToolbar();
- const selectedTerm=hasAtlas&&!switching?query.get('term'):null;
- if(selectedTerm&&state.termById.has(selectedTerm)){
-  state.glossaryMode='terms';state.glossarySelected=selectedTerm;
- }
- if(hasQuestionBook()&&selection?.kind==='question'&&!state.glossarySelected){
-  const entry=data.curiosity_atlas.entries.find(e=>e.id===selection.id);
-  if(entry)state.glossaryMode=kamiPractice(entry)?'tacits':'questions';else if(caseSurvey(view))state.glossaryMode='cases';
- }
- showCuriosityIndex(hasAtlas&&(!selection||!!state.glossarySelected));
- if(hasRecordReader()){
-  let target=state.tree.root;const hash=location.hash.match(/^#node=(.+)$/);
-  if(!switching&&urlBelongsToView&&hash){try{const id=decodeURIComponent(hash[1]);if(state.index.has(id))target=id}catch{}}
-  select(target);
- }
- if(selection?.kind==='question'&&!state.glossarySelected&&(!location.hash||location.hash==='#node='+encodeURIComponent(tree.root))&&
-  (hasQuestionBook()||tree.nodes[0]?.answer?.length||tree.nodes[0]?.worked_solution?.length))select(tree.root);
- const params=new URLSearchParams(location.search);
- params.set('repo',`https://github.com/${r.owner}/${r.repo}`);
- params.set('view',view.id);
- if(selection?.kind==='question')params.set('curiosity',selection.id);else params.delete('curiosity');
- if(switching||!state.glossarySelected)params.delete('term');
- try{history.replaceState(null,'','?'+params.toString()+(switching?'':location.hash||''))}catch{}
- $('choices').value=view.id;
- rememberRecentRepo(r);
- setStatus('Opened '+(projected?.title||view.title)+' · '+(hasAtlas&&!selection?
-  (data.curiosity_atlas?.entries?.length||0)+' question entries':state.index.size+' navigable nodes')+(guide?' · reading guide connected':'')+
-  (state.qualityIssueCount?' · '+state.qualityIssueCount+' quality warning(s) to review':''),!!state.qualityIssueCount);
- commitNavigation(navigationBefore);
+ const tree=view.projection?.shape==='curiosities'?canonicalBook(data):mappedView(data,view,r);
+ if(!isTree(tree))throw Error('No navigable records in '+view.file);
+ state.glossary=await loadDomainGlossary(r,view,data);
+ state.termById=glossaryIndex(state.glossary);
+ state.repo=r;state.activeView=view;state.url=repoUrl(r,view.file);
+  let guide=data.routes?.length?data:null;
+ const guidePath=view.reference_file||data.reference_guide_path;
+ if(guidePath)try{guide=guidePath===view.file?data:await readRepoFile(r,guidePath)}catch{}
+ $('curiosity-search').value='';
+ openTree(tree,guide,view.title,{type:'github',repo:r.owner+'/'+r.repo,branch:r.branch,file:view.file,view_id:view.id,title:view.title});
+ rememberRecentRepo(r);renderLibrary();
+ if(requested&&state.index.has(requested))select(requested);
+ else if(hasQuestionBook())showCuriosityIndex(true);
+ else select(state.selected);
+ if(term&&state.termById.has(term))openGlossaryTerm(term);
+ updateURL(requested&&state.index.has(requested)?requested:hasQuestionBook()?null:state.selected,term);
+ setStatus(requested&&!state.index.has(requested)?'Record not found: '+requested:'Opened '+view.title,!!requested&&!state.index.has(requested));
 }
-
-async function loadPath(r,path){setStatus('Loading '+path+'…');const d=await readResearchCorpus(r,path);if(!isTree(d))throw Error(path+' does not contain a supported nodes collection');state.glossary=null;state.termById=new Map();state.glossarySelected=null;state.glossaryMode='questions';let guide=null;const dir=path.includes('/')?path.slice(0,path.lastIndexOf('/')+1):'';const ref=d.reference_guide_path||'reference_guide.json';const gp=ref.startsWith(dir)?ref:dir+ref;try{guide=await readRepoFile(r,gp)}catch{}state.url=repoUrl(r,path);state.repo=r;state.activeView=null;state.curiosityData=d.curiosity_atlas?d:null;state.curiosityEntry=null;openTree(d,guide,path,{type:'github',repo:r.owner+'/'+r.repo,branch:r.branch,file:path,title:d.title||path});showCuriosityIndex(false);updateToolbar();const params=new URLSearchParams(location.search);params.set('repo',state.url);params.delete('view');try{history.replaceState(null,'','?'+params.toString())}catch{}rememberRecentRepo(r);setStatus(`Loaded ${path} · ${state.index.size} nodes`+(guide?' · reference guide connected':' · no accompanying reference guide')+(state.qualityIssueCount?' · '+state.qualityIssueCount+' quality warning(s) to review':''),!!state.qualityIssueCount);}
+async function loadPath(r,path){
+ const data=await readResearchCorpus(r,path);
+ const tree=canonicalBook(data);
+ if(!isTree(tree))throw Error('No navigable records in '+path);
+ state.repo=r;state.activeView=null;state.url=repoUrl(r,path);
+ state.glossary=null;state.termById=new Map();
+ openTree(tree,data.routes?.length?data:null,path,{type:'github',repo:r.owner+'/'+r.repo,branch:r.branch,file:path,title:data.title||path});
+ showCuriosityIndex(true);setStatus('Opened '+path);
+}
 // Manifest-first loading avoids rate-limited unauthenticated GitHub tree listing.
 async function tryManifest(r){
  const candidates=r.branch?[r.branch]:['main','master'];
@@ -1199,64 +785,40 @@ async function tryManifest(r){
  }
  return null;
 }
-async function loadSource(raw){
- navigationTrail.length=0;navigationCursor=-1;updateNavigationControls();
- state.catalogHome=null;state.catalogVisible=false;
- document.body.classList.remove('catalog-browse','kami-book','kami-reading');
- $('collection-index').hidden=true;$('catalog-home').hidden=true;
- setStatus('Opening '+raw+'…');const r=parseGithub(raw);
- restoreGitHubReadToken(r);
+async function loadSource(raw,initial=false){
+ setStatus('Opening '+raw);
+ const r=parseGithub(raw);restoreGitHubReadToken(r);
+ const q=new URLSearchParams(location.search);
+ const hash=location.hash.match(/^#node=(.+)$/);
+ const requested=initial?(hash?decodeURIComponent(hash[1]):q.get('curiosity')):null;
  if(r.directUrl){
   const d=await fetchJson(r.directUrl);if(!isTree(d))throw Error('JSON has no nodes');
-  state.repo=null;state.views=null;state.curiosityData=null;state.curiosityEntry=null;state.glossary=null;state.termById=new Map();
-  openTree(d,null,r.directUrl,{type:'url',url:r.directUrl,title:d.title||r.directUrl});
-  state.activeView=null;showCuriosityIndex(false);updateToolbar();setStatus('Loaded remote JSON');return;
+  state.repo=null;state.views=[];state.activeView=null;state.url=r.directUrl;
+  state.glossary=null;state.termById=new Map();
+  openTree(canonicalBook(normalizeResearch(d)),null,r.directUrl,{type:'url',url:r.directUrl,title:d.title||r.directUrl});
+  showCuriosityIndex(true);if(requested&&state.index.has(requested))select(requested);return;
  }
  const manifest=await tryManifest(r);
- if(!manifest&&r.path&&r.path.endsWith('.json')&&!r.path.endsWith('rsm-view.json')){
-  if(!r.branch)throw Error('Unable to infer branch; provide an explicit GitHub /blob/main/ URL or direct JSON URL');
-  setChoices([],false);await loadPath(r,r.path);return;
- }
  if(manifest){
-  let views;
-  if(manifest.views.some(v=>v.glob)){
-   try{
-    if(manifest.paths||manifest.paths_file){
-     const catalog=manifest.paths||await readRepoFile(r,manifest.paths_file);
-     const paths=Array.isArray(catalog)?catalog:catalog?.paths;
-     if(!Array.isArray(paths)||paths.some(p=>typeof p!=='string'||p.includes('..')||p.startsWith('/')))
-      throw Error('Invalid explicit file index');
-     views=viewList(manifest,paths);
-    }else views=viewList(manifest,await discover(r));
-   }catch(err){
-    activity('Repository navigation index unavailable; loading explicit views','error',err.message);
-    views=viewList({...manifest,views:manifest.views.filter(v=>v.file)},null);
-   }
-  }else views=viewList(manifest,null);
-  const direct=r.path?.endsWith('.json')&&!r.path.endsWith('rsm-view.json')?views.find(v=>v.file===r.path):null;
-  if(!direct&&r.path?.endsWith('.json')&&!r.path.endsWith('rsm-view.json')){setChoices([],false);await loadPath(r,r.path);return}
-  const filtered=r.path&&!direct?views.filter(v=>v.file.startsWith(r.path.replace(/\/$/,'')+'/')):views;
-  state.repo=r;state.views=filtered.length?filtered:views;state.activeView=null;
-  state.catalogHome=manifest.home||null;
-  if(!state.views.length)throw Error('Mapping manifest has no files to display');
-  setChoices(state.views,true);
-  const wanted=new URLSearchParams(location.search).get('view');
-  const selected=direct||state.views.find(v=>v.id===wanted)||state.views[0];
-  if(state.catalogHome&&!wanted&&!r.path){openCatalog();return}
-  $('choices').value=selected.id;await loadMapped(r,selected);return;
+  const paths=manifest.views.some(v=>v.glob)?manifest.paths|| (manifest.paths_file?await readRepoFile(r,manifest.paths_file):await discover(r)):[];
+  const views=viewList(manifest,Array.isArray(paths)?paths:paths.paths);
+  state.views=views;state.repo=r;
+  const direct=views.find(v=>v.file===r.path);
+  if(!direct&&r.path?.endsWith('.json')&&!r.path.endsWith('rsm-view.json')){await loadPath(r,r.path);return}
+  const wanted=initial?q.get('view'):null;
+  const selected=direct||views.find(v=>v.id===wanted)||views.find(v=>r.path&&v.file.startsWith(r.path+'/'))||views[0];
+  if(!selected)throw Error('No collections found');
+  await loadMapped(r,selected,requested,initial?q.get('term'):null);
+  if(!wanted&&!direct&&!r.path&&manifest.home)openLibrary();
+  return;
  }
- // Generic older repositories without an explicit mapping retain discovery fallback.
- if(!r.branch){const metadata=await fetchJson(api(r));r.branch=metadata.default_branch||'main'}
- state.repo=r;state.views=null;state.activeView=null;
- const paths=await discover(r);
- let found=paths.filter(p=>/\/(question_tree|investigation)\.json$/i.test('/'+p));
- if(!found.length)throw Error('No rsm-view.json mapping or recognized question_tree.json / investigation.json found');
- found.sort((a,b)=>a.includes('question_tree')?-1:b.includes('question_tree')?1:a.localeCompare(b));
- const filtered=r.path?found.filter(p=>p.startsWith(r.path.replace(/\/$/,'')+'/')):found;
- if(filtered.length)found=filtered;
- setChoices(found,false);await loadPath(r,found[0]);
+ if(!r.branch)r.branch=(await fetchJson(api(r))).default_branch||'main';
+ if(r.path?.endsWith('.json')){state.views=[];await loadPath(r,r.path);return}
+ state.views=(await discover(r)).filter(p=>/\/(question_tree|investigation)\.json$/i.test('/'+p)).map(file=>({id:file,file,title:simpleLabel(file),projection:{shape:'curiosities'}}));
+ if(!state.views.length)throw Error('No collections found');
+ await loadMapped(r,state.views[0],requested);
 }
-function openTree(d,guide,source,origin=null){state.currentSource=origin||{type:'local',file:source||'unspecified',title:source||'Local JSON'};state.tree=d;state.guide=guide;state.selected=null;state.detailOpen=false;state.index=new Map();state.children=new Map();state.parent=new Map();const nodes=nodesOf(d);for(let i=0;i<nodes.length;i++){const n=nodes[i];const id=String(n.id||'node-'+i);n.id=id;state.index.set(id,n);state.children.set(id,[])}for(const n of nodes){const raw=n.parent_id??n.parent??null;const p=raw==null?null:String(raw);if(p&&p!==n.id&&state.index.has(p)){state.parent.set(n.id,p);state.children.get(p).push(n.id)}else state.parent.set(n.id,null)}let first=String(d.root||'');if(!state.index.has(first))first=nodes.find(n=>state.parent.get(n.id)===null)?.id||nodes[0].id;state.selected=first;state.detailOpen=true;document.body.classList.add('kami-book','kami-reading');$('sourceMeta').textContent=source||'Local JSON';$('collection-title').textContent=d.title||source||'Explore';render();
+function openTree(d,guide,source,origin=null){state.currentSource=origin||{type:'local',file:source||'unspecified',title:source||'Local JSON'};state.tree=d;state.guide=guide;state.selected=null;state.detailOpen=false;state.index=new Map();state.children=new Map();state.parent=new Map();const nodes=nodesOf(d);for(let i=0;i<nodes.length;i++){const n=nodes[i];const id=String(n.id||'node-'+i);n.id=id;state.index.set(id,n);state.children.set(id,[])}for(const n of nodes){const raw=n.parent_id??n.parent??null;const p=raw==null?null:String(raw);if(p&&p!==n.id&&state.index.has(p)){state.parent.set(n.id,p);state.children.get(p).push(n.id)}else state.parent.set(n.id,null)}let first=String(d.root||'');if(!state.index.has(first))first=nodes.find(n=>state.parent.get(n.id)===null)?.id||nodes[0].id;state.selected=first;state.detailOpen=true;$('collection-title').textContent=d.title||source||'Contents';
  const defects=nodes.filter(n=>n.mapping_quality&&
   ['PLACEHOLDER_CONTENT','MAPPING_DESCRIPTION_MISMATCH','MAPPING_LABEL_MISMATCH','NO_MAPPED_CONTENT','EMPTY_RECORD','NAME_ONLY','THIN_RECORD','UNRESOLVED_SUBDOMAIN'].includes(n.mapping_quality.code));
  state.qualityIssueCount=defects.length;
@@ -1264,103 +826,12 @@ function openTree(d,guide,source,origin=null){state.currentSource=origin||{type:
   defects.slice(0,3).map(n=>mappingRepairReport(n)).join('\n\n---\n\n'));
 }
 function ancestry(id){const out=[],visited=new Set();let x=id;while(x&&state.index.has(x)&&!visited.has(x)){out.unshift(x);visited.add(x);x=state.parent.get(x)}return out}
-// Domain-level history records actual navigational transitions, distinct
-// from the adjacent-card arrows used to thumb through the current landscape.
-// Entries keep the already loaded research records and selection,
-// so Back/Forward restores the parent immediately without refetching JSON.
-const navigationTrail=[];let navigationCursor=-1,navigationRestoring=false;
-function navigationSnapshot(){
- if(!state.repo||(!state.activeView&&!state.catalogVisible))return null;
- return {repo:state.repo,views:state.views,catalogHome:state.catalogHome,
-  catalogVisible:!!state.catalogVisible,activeView:state.activeView,
-  tree:state.tree,guide:state.guide,source:state.currentSource,
-  selected:state.selected,detailOpen:!!state.detailOpen,
-  url:state.url,href:location.href,
-  curiosityData:state.curiosityData,curiosityEntry:state.curiosityEntry,
-  glossary:state.glossary,glossaryMode:state.glossaryMode,
-  glossarySelected:state.glossarySelected,
-  curiositySearch:state.curiositySearch,
-  browseQuestions:!$('curiosity-index').hidden};
-}
-function navigationIdentity(s){
- if(!s)return '';
- const root=s.repo?.owner+'/'+s.repo?.repo;
- if(s.catalogVisible)return root+':catalog';
- let u;try{u=new URL(s.href)}catch{}
- return root+':'+(s.activeView?.id||s.source?.view_id||s.source?.file||'')+':'+
-  (u?.searchParams.get('curiosity')||'');
-}
-function updateNavigationControls(){
- $('history-back').disabled=navigationCursor<=0;
- $('history-forward').disabled=navigationCursor<0||navigationCursor>=navigationTrail.length-1;
-}
-function commitNavigation(before){
- if(navigationRestoring)return;
- const now=navigationSnapshot();if(!now)return;
- if(navigationCursor<0){
-  if(before&&navigationIdentity(before)!==navigationIdentity(now)){
-   navigationTrail.push(before);navigationCursor++;
-  }
-  navigationTrail.push(now);navigationCursor++;updateNavigationControls();return;
- }
- if(before)navigationTrail[navigationCursor]=before;
- if(navigationIdentity(navigationTrail[navigationCursor])===navigationIdentity(now)){
-  navigationTrail[navigationCursor]=now;updateNavigationControls();return;
- }
- navigationTrail.splice(navigationCursor+1);
- navigationTrail.push(now);navigationCursor++;
- if(navigationTrail.length>48){navigationTrail.shift();navigationCursor--}
- updateNavigationControls();
-}
-function restoreNavigation(s){
- if(!s)return;
- state.repo=s.repo;state.views=s.views;state.catalogHome=s.catalogHome;
- state.activeView=s.activeView;state.url=s.url;
- state.curiosityData=s.curiosityData;state.curiosityEntry=s.curiosityEntry;
- state.glossary=s.glossary;state.termById=glossaryIndex(s.glossary);
- state.glossaryMode=s.glossaryMode;state.glossarySelected=s.glossarySelected;
- state.curiositySearch=s.curiositySearch;
- $('curiosity-search').value=s.curiositySearch||'';
- if(s.catalogVisible){
-  openCatalog();
- }else{
-  if(!s.tree)throw Error('Previous domain has no recoverable research graph');
-  closeCatalog();
-  openTree(s.tree,s.guide,s.source?.title||s.activeView?.title||'Explore',s.source);
-  state.selected=state.index.has(s.selected)?s.selected:state.selected;
-  state.detailOpen=s.detailOpen;
-  updateToolbar();
-  if(s.activeView)$('choices').value=s.activeView.id;
-  showCuriosityIndex(s.browseQuestions);
-  renderDetail();
-  $('detail').scrollTop=0;
- }
- try{history.replaceState(null,'',s.href)}catch{}
- updateNavigationControls();
-}
-function navigateHistory(delta){
- const next=navigationCursor+delta;
- if(navigationRestoring||next<0||next>=navigationTrail.length)return;
- const current=navigationSnapshot();
- if(current)navigationTrail[navigationCursor]=current;
- const old=navigationCursor;navigationCursor=next;navigationRestoring=true;
- try{restoreNavigation(navigationTrail[navigationCursor])}
- catch(error){navigationCursor=old;activity('Unable to restore previous domain','error',error.message);updateNavigationControls()}
- finally{navigationRestoring=false}
-}
-$('history-back').onclick=()=>navigateHistory(-1);
-$('history-forward').onclick=()=>navigateHistory(1);
 function select(id){
  if(!state.index.has(id))return;
  state.selected=id;state.detailOpen=true;
- activity('Inspecting '+title(state.index.get(id)));
- renderDetail();
- const pane=$('detail');
- pane.scrollTop=0;
- const rail=pane.closest('.reading-pane');
- if(rail)rail.scrollTop=0;
- const u=new URL(location.href);u.hash='node='+encodeURIComponent(id);
- try{history.replaceState(null,'',u.toString())}catch{}
+ showCuriosityIndex(false);renderDetail();
+ $('detail').closest('.reading-pane').scrollTop=0;
+ updateURL(id);
 }
 function closeDetail(){backFromReader()}
 function render(){renderDetail()}
@@ -1381,12 +852,7 @@ function kamiFileUrl(source){
  if(!id)return null;
  return 'https://web.kamihq.com/web/viewer.html?state='+encodeURIComponent(JSON.stringify({ids:[id],action:'open'}));
 }
-function openResearchTarget(id){
- if(state.index.has(id)){if(hasQuestionBook()&&!$('curiosity-index').hidden)showCuriosityIndex(false);select(id);return}
- const data=state.curiosityData;
- if(data&&[...(data.curiosity_atlas?.entries||[]),...(data.nodes||[])].some(n=>n.id===id)){openCuriosityEntry(id);return}
- setStatus('Destination research record is absent: '+id,true);
-}
+function openResearchTarget(id){select(id)}
 // Resolve canonical resource JSON into a readable, on-demand inspector view.
 function localJsonReference(url,r){
  if(!r||!url)return null;
@@ -1458,13 +924,7 @@ function appendHtmlet(box,n){
  });
  box.append(section);
 }
-function backFromReader(){
- if(hasQuestionBook()){openResearchSelection(null);return}
- if(state.selected!==state.tree?.root){select(state.tree.root);return}
- if(navigationCursor>0){navigateHistory(-1);return}
- if(state.catalogHome){openCatalog();return}
- $('library-dialog').hidden=false;
-}
+function backFromReader(){showCuriosityIndex(true);updateURL()}
 function readMappedDestination(view){return loadMapped(state.repo,view).catch(error=>setStatus(error.message,true))}
 function kamiOutlineEntries(n,trail){
  const entries=new Map(),blocked=new Set([...trail,n.id]);
@@ -1683,16 +1143,11 @@ function renderDetail(inlineBox=null,inlineNode=null,trail=[],article=null){
  const inline=!!inlineBox,box=inline?inlineBox:$('detail');
  if(!inline){
   clear(box);box.hidden=!state.detailOpen;
-  $('inspector-empty').hidden=state.detailOpen;
   if(!state.tree||!state.detailOpen)return;
  }
  const n=inline?inlineNode:state.index.get(state.selected);if(!n)return;
  if(!inline){
   trail=[n.id];article=makeKamiArticle(n);
-  const bar=el('div','kami-backbar'),back=el('button','',hasQuestionBook()?'‹ Back to book':n.id!==state.tree.root?'‹ Overview':'‹ Back');
-  back.type='button';back.onclick=backFromReader;bar.append(back);
-  if(hasQuestionBook()&&n.id!==state.tree.root){const root=el('button','','‹ Question');root.onclick=()=>select(state.tree.root);bar.append(root)}
-  box.append(bar);
   const head=el('div','kami-article-heading'),heading=el('h2','',title(n));article.mark(heading,n.id,true);head.append(heading);box.append(head);
   renderReaderDetail(box,n,head);
  }
@@ -1725,7 +1180,6 @@ function renderDetail(inlineBox=null,inlineNode=null,trail=[],article=null){
  const seen=new Set();
  for(const value of [n.why_ask,n.why,n.context,n.description,n.answer]){
   if(value==null||seen.has(value))continue;
-  if(value===n.description&&value===n.answer)continue;
   seen.add(value);readingBlocks(box,value);
  }
  if(n.worked_solution?.length){
@@ -1748,10 +1202,8 @@ function renderDetail(inlineBox=null,inlineNode=null,trail=[],article=null){
  }
  if(n.htmlet)appendHtmlet(box,n);
  if(n.evidence_run_ids?.length&&state.repo&&state.tree.evidence_file)referenceBody.append(link(repoUrl(state.repo,state.tree.evidence_file),'Open investigation records'));
- if(state.curiosityData){
-  const parents=[...(state.curiosityData.curiosity_atlas?.entries||[]),...(state.curiosityData.nodes||[])].filter(q=>q.id!==n.id&&(q.target_ids||[]).includes(n.id));
-  if(parents.length){const section=el('section','case-section');section.append(el('h3','','Related questions'));for(const q of parents){const b=el('button','case-related-link',title(q));b.onclick=()=>openResearchTarget(q.id);section.append(b)}referenceBody.append(section)}
- }
+ const parents=[...state.index.values()].filter(q=>q.id!==n.id&&q.target_ids?.includes(n.id));
+ if(parents.length){const section=el('section','case-section');section.append(el('h3','','Related questions'));for(const q of parents){const b=el('button','case-related-link',title(q));b.onclick=()=>select(q.id);section.append(b)}referenceBody.append(section)}
   appendKamiOutline(box,n,trail,article);
   if(article)article.addNotes(n,referenceBody);
   if(!inline&&article)box.append(article.end);
@@ -1918,9 +1370,6 @@ function readerJump(entry){
  if(key===readerSourceKey(state.currentSource)){
   const id=entry.node_id;
   if(state.index.has(id)){ $('reader-dialog').hidden=true;if(hasQuestionBook()&&!$('curiosity-index').hidden)showCuriosityIndex(false);select(id);return; }
-  if(state.curiosityData?.curiosity_atlas?.entries?.some(n=>n.id===id)||state.curiosityData?.nodes?.some(n=>n.id===id)){
-   $('reader-dialog').hidden=true;openResearchTarget(id);return;
-  }
  }
  if(entry.origin.type==='local'){readerMessage('Open the matching local JSON file, then select this saved item.',true);return}
  const href=new URL(location.href);
@@ -1934,65 +1383,17 @@ function readerJump(entry){
 }
 // Searchable groups preserve the existing source identities, notes and
 // portable JSON format. Only the presentation is grouped; no new records.
-const readerOpenGroups=new Set();
 function readerList(){
- const pane=$('reader-list');clear(pane);
- const items=[...readerEntries.values()].sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at)));
- const query=$('reader-search').value.trim().toLowerCase();
- const matching=items.filter(entry=>!query||[
-  entry.label,entry.note,entry.origin.title,entry.origin.repo,
-  entry.origin.file,entry.context?.join(' ')
- ].some(v=>String(v||'').toLowerCase().includes(query)));
- $('reader-dialog-count').textContent=matching.length===items.length?
-  items.length+' saved':matching.length+' of '+items.length+' saved';
- if(!matching.length){
-  pane.append(el('p','muted',query?'No saved items match this search.':'No saved interests or notes. Select a question and mark it or add a note.'));
-  return;
- }
- const groups=new Map();
- for(const entry of matching){
-  const o=entry.origin||{};
-  const key=[o.type||'source',o.repo||o.url||'',o.view_id||o.file||o.title||''].join('|');
-  if(!groups.has(key))groups.set(key,{title:o.title||o.file||o.repo||o.url||'Local source',entries:[]});
-  groups.get(key).entries.push(entry);
- }
- let groupIndex=0;
- for(const [key,group] of groups){
-  const details=el('details','reader-group');
-  details.open=!!query||readerOpenGroups.has(key)||(!readerOpenGroups.size&&groupIndex===0);
-  details.ontoggle=()=>{
-   // Search expands matching groups temporarily; it must not turn every
-   // filtered result into a permanently expanded Saved section.
-   if(query)return;
-   if(details.open)readerOpenGroups.add(key);
-   else readerOpenGroups.delete(key);
-  };
-  const summary=el('summary','');
-  summary.append(el('span','',group.title));
-  summary.append(el('small','',group.entries.length+' saved'));
-  details.append(summary);
-  const body=el('div','reader-group-body');
-  for(const entry of group.entries){
-   const row=el('div','reader-entry'),copy=el('div','reader-text');
-   copy.append(el('strong','',entry.label+(entry.interested?' ★':'')));
-   const context=(entry.context||[]).filter(Boolean);
-   if(context.length>1)copy.append(el('small','',context.join(' › ')));
-   if(entry.note){
-    const note=el('details','reader-note-preview');
-    note.append(el('summary','','Note · '+entry.note.slice(0,90).replace(/\s+/g,' ')+(entry.note.length>90?'…':'')));
-    note.append(el('p','',entry.note));copy.append(note);
-   }
-   const controls=el('div','reader-controls'),open=el('button','','Open'),remove=el('button','','Remove');
-   open.type=remove.type='button';open.onclick=()=>readerJump(entry);
-   remove.onclick=()=>{
-    if(!confirm('Remove this saved interest/note?'))return;
-    const next=new Map(readerEntries);next.delete(readerKey(entry.origin,entry.node_id));
-    try{readerWrite(next);readerList();refreshKamiReaderControls();}
-    catch(e){readerMessage('Could not remove item: '+e.message,true)}
-   };
-   controls.append(open,remove);row.append(copy,controls);body.append(row);
-  }
-  details.append(body);pane.append(details);groupIndex++;
+ const host=$('reader-list');clear(host);
+ const q=$('reader-search').value.trim().toLowerCase();
+ const items=[...readerEntries.values()].sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at))).filter(x=>[x.label,x.note,x.origin.title,x.origin.repo,x.origin.file].some(v=>String(v||'').toLowerCase().includes(q)));
+ $('reader-dialog-count').textContent=items.length+' saved';
+ for(const entry of items){
+  const row=el('div','reader-entry'),body=el('div','reader-text'),open=el('button','reference-inline-link',entry.label+(entry.interested?' ★':''));
+  open.onclick=()=>readerJump(entry);body.append(open,el('small','',entry.origin.file||entry.origin.title||'Local'));
+  if(entry.note){const d=el('details','reader-note-preview');d.append(el('summary','','Note'),el('p','',entry.note));body.append(d)}
+  const remove=el('button','','Remove');remove.onclick=()=>{if(!confirm('Remove this saved interest/note?'))return;const next=new Map(readerEntries);next.delete(readerKey(entry.origin,entry.node_id));try{readerWrite(next);readerList();refreshKamiReaderControls()}catch(e){readerMessage(e.message,true)}};
+  row.append(body,remove);host.append(row)
  }
 }
 function readerOpen(){$('reader-dialog').hidden=false;readerMessage('');readerList()}
@@ -2025,90 +1426,16 @@ async function readerImport(file){
 }
 
 const activityHistory=[];
-let activityPinned=false,activityAttention=false,activityLastDetail='';
-try{
- const prior=JSON.parse(sessionStorage.getItem('knowledge-atlas-activity-v1')||'[]');
- if(Array.isArray(prior))activityHistory.push(...prior.filter(x=>x&&typeof x.message==='string').slice(-35));
- activityPinned=localStorage.getItem('knowledge-atlas-activity-pin')==='1';
-}catch{}
-function activitySync(){
- const pane=$('activity-pane');
- pane.classList.toggle('pinned',activityPinned);
- pane.classList.toggle('attention',activityAttention);
- // Activity logs never expand the pane. It opens only by clicking the
- // indicator or by an explicit persistent pin.
- pane.classList.toggle('collapsed',!activityPinned&&!pane.classList.contains('expanded'));
- $('activity-toggle').setAttribute('aria-expanded',String(!pane.classList.contains('collapsed')));
- $('activity-pin').setAttribute('aria-pressed',String(activityPinned));
- $('activity-pin').textContent='📌';
-}
 function activity(message,type='info',detail=''){
- const clean=String(message||'').trim();if(!clean)return;
- const last=activityHistory[activityHistory.length-1];
- if(last&&last.message===clean&&last.type===type)return;
- const now=new Date().toLocaleTimeString();
- activityHistory.push({time:now,message:clean.slice(0,500),type,detail:String(detail||'').slice(0,3500)});
- if(activityHistory.length>35)activityHistory.shift();
- try{sessionStorage.setItem('knowledge-atlas-activity-v1',JSON.stringify(activityHistory))}catch{}
- $('activity-count').textContent=String(activityHistory.length);
- const list=$('activity-entries');clear(list);
- for(const item of activityHistory.slice().reverse()){
-  const p=el('p',item.type==='error'?'activity-error':'');
-  p.textContent=item.time+' · '+item.message;list.append(p);
- }
- $('activity-title').textContent=type==='error'?'Needs attention':clean.length>32?clean.slice(0,29)+'…':clean;
- $('activity-message').textContent=clean;
- $('activity-dot').classList.toggle('error',type==='error');
- if(detail)activityLastDetail=detail;
- if(type==='error')activityAttention=true;
- activitySync();
+ activityHistory.push({time:new Date().toLocaleTimeString(),message,type,detail});
+ if(activityHistory.length>20)activityHistory.shift();
 }
 function atlasDiagnostics(){
- const source=state.currentSource;
- const summary=[
-  'Knowledge Atlas diagnostics',
-  'Source: '+JSON.stringify(source||null),
-  'Quality findings: '+[...state.index.values()].filter(n=>n.mapping_quality).map(n=>n.mapping_quality.code+' @ '+(n.source_location?.pointer||'unknown')+' ('+title(n)+')').join('; '),
-  'Selected: '+(state.selected||'none'),
-  'Last details: '+(activityLastDetail||'none'),
-  '',
-  'Recent activity:'
- ];
- for(const item of activityHistory.slice(-20))summary.push(item.time+' ['+item.type+'] '+item.message+(item.detail?'\n'+item.detail:''));
- return summary.join('\n');
+ return [JSON.stringify(state.currentSource),...activityHistory.map(x=>x.time+' ['+x.type+'] '+x.message+' '+x.detail)].join('\n');
 }
-$('activity-toggle').onclick=()=>{
- // Clicking the compact activity indicator provides a temporary inspection.
- // Only an explicit pin keeps it expanded across other interactions.
- const pane=$('activity-pane');
- if(activityPinned)return;
- pane.classList.toggle('expanded');
- activitySync();
-};
-$('activity-pin').onclick=()=>{
- activityPinned=!activityPinned;
- $('activity-pane').classList.toggle('expanded',activityPinned);
- try{localStorage.setItem('knowledge-atlas-activity-pin',activityPinned?'1':'0')}catch{}
- activitySync();
-};
-document.addEventListener('pointerdown',event=>{
- if(!activityPinned&&$('activity-pane').classList.contains('expanded')&&
-    !$('activity-pane').contains(event.target)){
-  $('activity-pane').classList.remove('expanded');activitySync();
- }
-},true);
-$('activity-copy').onclick=async()=>{
- const info=atlasDiagnostics();
- try{await navigator.clipboard.writeText(info);activity('Diagnostics copied')}
- catch(e){
-  activity('Copy unavailable — select the diagnostic text below','error',String(e));
-  const pre=el('pre','activity-fallback',info);$('activity-details').open=true;$('activity-entries').prepend(pre);
- }
-};
-window.addEventListener('error',e=>activity('A browser error interrupted an action','error',String(e.message||'Error')+'\n'+(e.error?.stack||'')));
-window.addEventListener('unhandledrejection',e=>activity('An operation failed unexpectedly','error',String(e.reason?.stack||e.reason||'Unknown rejection')));
-activitySync();
-
+$('activity-copy').onclick=async()=>{const info=atlasDiagnostics();$('diagnostics').textContent=info;try{await navigator.clipboard.writeText(info)}catch{}};
+window.addEventListener('error',e=>activity(e.message,'error',e.error?.stack||''));
+window.addEventListener('unhandledrejection',e=>activity(String(e.reason),'error'));
 $('reader-search').addEventListener('input',readerList);
 $('reader-open').onclick=readerOpen;
 $('reader-close').onclick=()=>{$('reader-dialog').hidden=true};
@@ -2158,37 +1485,12 @@ $('private-repo-forget').onclick=()=>{
  $('private-repo-status').textContent='Token forgotten for this repository; reload to clear already loaded content';
  activity('Read-only GitHub access removed from memory and browser storage');
 };
-$('choices').addEventListener('change',async e=>{try{const view=state.views?.find(v=>v.id===e.target.value);if(view)await loadMapped(state.repo,view);else await loadPath(state.repo,e.target.value);$('library-dialog').hidden=true;window.scrollTo(0,0)}catch(err){setStatus(err.message,true)}});
-$('kami-domain').onchange=async e=>{if(e.target.value==='__catalog'){openCatalog();return}const view=state.views?.find(v=>v.id===e.target.value);if(view)try{await loadMapped(state.repo,view)}catch(error){setStatus(error.message,true)}};
-$('kami-search-toggle').onclick=()=>{state.kamiSearchOpen=!state.kamiSearchOpen;const row=$('curiosity-search').closest('.curiosity-search-row');row.hidden=!state.kamiSearchOpen;if(state.kamiSearchOpen)$('curiosity-search').focus();else{state.curiositySearch='';$('curiosity-search').value='';renderCuriosityIndex()}};
-$('curiosity-mode-cases').onclick=()=>kamiMode('cases');
-$('curiosity-mode-tacits').onclick=()=>kamiMode('tacits');
-$('curiosity-mode-questions').onclick=()=>{
- if(hasQuestionBook()){kamiMode('questions');return}
- state.glossaryMode='questions';state.glossarySelected=null;
- const url=new URL(location.href);url.searchParams.delete('term');
- try{history.replaceState(null,'',url.toString())}catch{}
- renderCuriosityIndex();
-};
-$('curiosity-mode-terms').onclick=()=>{
- if(!state.glossary)return;
- if(hasQuestionBook()){kamiMode('terms');return}
- state.glossaryMode='terms';state.glossarySelected=null;renderCuriosityIndex();
-};
-$('curiosity-search').addEventListener('input',e=>{
- state.curiositySearch=e.target.value;
- if(state.glossaryMode==='terms'){
-  state.glossarySelected=null;
-  const url=new URL(location.href);url.searchParams.delete('term');
-  try{history.replaceState(null,'',url.toString())}catch{}
- }
- renderCuriosityIndex();
-});
-$('local').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!isTree(d))throw Error('This JSON has no recognized nodes collection');state.url=null;state.repo=null;state.views=null;state.activeView=null;state.catalogHome=null;state.curiosityData=null;state.curiosityEntry=null;state.glossary=null;state.termById=new Map();state.glossaryMode='questions';state.glossarySelected=null;closeCatalog();showCuriosityIndex(false);updateToolbar();openTree(d,null,f.name,{type:'local',file:f.name,size:f.size,title:d.title||f.name});$('library-dialog').hidden=true;setStatus('Loaded local '+f.name+' · '+state.index.size+' nodes. For book references, import reference_guide.json too.')}catch(err){setStatus(err.message,true)}});
+$('contents-open').onclick=()=>{showCuriosityIndex(true);updateURL()};
+$('curiosity-search').oninput=renderCuriosityIndex;
+$('library-search').oninput=renderLibrary;
+$('local').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{const d=JSON.parse(await file.text());if(!isTree(d))throw Error('No records');state.repo=null;state.views=[];state.activeView=null;state.url=null;state.glossary=null;state.termById=new Map();openTree(canonicalBook(normalizeResearch(d)),null,file.name,{type:'local',file:file.name,size:file.size,title:d.title||file.name});showCuriosityIndex(true);$('library-dialog').hidden=true;setStatus('Opened '+file.name)}catch(error){setStatus(error.message,true)}};
 $('addRef').onclick=()=>$('localRef').click();$('localRef').onchange=async e=>{try{const f=e.target.files?.[0];if(!f)return;state.guide=JSON.parse(await f.text());render();setStatus('Loaded local reference guide '+f.name)}catch(err){setStatus(err.message,true)}};
-$('catalog-home').onclick=openCatalog;
-$('catalog-search').addEventListener('input',renderCatalog);
-$('library-open').onclick=()=>{$('library-dialog').hidden=false};$('library-close').onclick=()=>{$('library-dialog').hidden=true};$('library-dialog').addEventListener('click',e=>{if(e.target===$('library-dialog'))$('library-dialog').hidden=true});
+$('library-open').onclick=openLibrary;$('library-close').onclick=()=>{$('library-dialog').hidden=true};$('library-dialog').addEventListener('click',e=>{if(e.target===$('library-dialog'))$('library-dialog').hidden=true});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('reader-dialog').hidden){$('reader-dialog').hidden=true;return}if(e.key==='Escape'&&!$('library-dialog').hidden){$('library-dialog').hidden=true;return}if(e.target.matches('input,textarea,select'))return;if(e.key==='Escape'&&state.detailOpen){closeDetail();return}});
 // Do not fetch an entire repository when this branch entry is already
 // redirecting to the immutable viewer. If the version check fails, continue
@@ -2200,13 +1502,9 @@ Promise.resolve(window.__viewerVersionRedirect).then(didRedirect=>{
  const params=new URLSearchParams(location.search);
  const source=params.get('repo')||params.get('url')||(recentRepoList()[0]?'https://github.com/'+recentRepoList()[0]:'https://github.com/JadanPoll/FKEN.Kami_Library');
  $('source').value=source;
- const requestedHash=location.hash;
- loadSource(source).then(()=>{
-  const match=requestedHash.match(/^#node=(.+)$/);
-  if(match){const id=decodeURIComponent(match[1]);if(state.index.has(id))select(id);else if(state.curiosityData?.curiosity_atlas?.entries?.some(n=>n.id===id)||state.curiosityData?.nodes?.some(n=>n.id===id))openResearchTarget(id);}
- }).catch(err=>{
+ loadSource(source,true).then(()=>{}).catch(err=>{
   setStatus(err.message,true);
-  if(/^HTTP 404\b/.test(err.message)&&err.message.includes('api.github.com/repos/'))$('library-dialog').hidden=false;
+  openLibrary();
  });
 });
 </script></body></html>
