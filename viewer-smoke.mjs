@@ -57,15 +57,24 @@ try{
  const math=page.locator("#curiosity-results .curiosity-card").first();
  await math.click();await visible("#detail h2");
  console.log("Real mathematics family reader passed.");
+ // Open a real, bookmarked non-entry REA record by its canonical identity.
+ await open("JadanPoll/FKEN.REA_CaseStudies","claude",{curiosity:"REA-C-scroll"});
+ await has(page.locator("#detail h2").first(),"Mobile scroll continuity");
+ await page.locator("#detail summary").filter({hasText:"Gesture ownership"}).click();
+ const simulation=page.frameLocator("iframe[title='Gesture ownership']");
+ await simulation.locator("#start").click();await simulation.locator("#grow").click();
+ await has(simulation.locator("#p"),"20");
+ await simulation.locator("#end").click();await has(simulation.locator("#a"),"20");
+ console.log("Real REA direct record and interactive simulation passed.");
  // A realistic flat-shelf fixture exercises the private FKEN schema without publishing its data.
- const manifest={library:[{id:"domain-maps",title:"Domain",glob:"Domains/*.json"}],paths:["Domains/Computing.json","Domains/CPU.ARM.json"],home:{title:"Test collection"},aliases_file:"legacy-paths.json"};
- const records={"rsm-view.json":manifest,"legacy-paths.json":{"Domains/Computing/domain.json":{path:"Domains/Computing.json",identity:["view","node"]},"Domains/Computing/ARM/domain.json":{path:"Domains/CPU.ARM.json",identity:["view","node"]}},"Domains/Computing.json":{name:"Computing",children:["Domains/CPU.ARM.json"],questions:[{question:"What is a register?",answer:"A storage location visible to instructions."}],resources:[{name:"Manual",url:"Resources/Manual.json"}]},"Domains/CPU.ARM.json":{name:"ARM",questions:[{question:"How does a branch change execution?",answer:"A branch changes the program counter."},{question:"Run a counter",answer:"Observe the increment.",htmlet:{title:"Counter simulation",html:"<button id='counter' onclick='this.textContent=Number(this.textContent)+1'>0</button>"}}],domainlets:["Open research lead"]},"Resources/Manual.json":{name:"Manual",description:"A linked resource is readable without a separate inspector."}};
+ const manifest={library:[{id:"domain-maps",title:"Domain",glob:"Domains/*.json"}],paths:["Domains/Computing.json","Domains/CPU.ARM.json"],home:{title:"Test collection"}};
+ const records={"rsm-view.json":manifest,"Domains/Computing.json":{name:"Computing",children:["Domains/CPU.ARM.json"],questions:[{question:"What is a register?",answer:"A storage location visible to instructions."}],resources:[{name:"Manual",url:"Resources/Manual.json"}]},"Domains/CPU.ARM.json":{name:"ARM",questions:[{question:"How does a branch change execution?",answer:"A branch changes the program counter."},{question:"Run a counter",answer:"Observe the increment.",htmlet:{title:"Counter simulation",html:"<button id='counter' onclick='this.textContent=Number(this.textContent)+1'>0</button>"}}],domainlets:["Open research lead"]},"Resources/Manual.json":{name:"Manual",description:"A linked resource is readable without a separate inspector."}};
  await context.route("https://api.github.com/repos/Example/Atlas",route=>route.fulfill({status:200,headers:{"access-control-allow-origin":"*"},json:{default_branch:"main",private:false}}));
  await context.route(url=>url.hostname==="raw.githubusercontent.com"&&url.pathname.startsWith("/Example/Atlas/main/"),route=>{
-  const p=new URL(route.request().url()).pathname.split("/").slice(3).join("/");
+  const p=new URL(route.request().url()).pathname.split("/").slice(4).join("/");
   const value=records[p];return route.fulfill({status:value?200:404,headers:{"access-control-allow-origin":"*"},json:value||{}});
  });
- await open("Example/Atlas","domain-maps:Domains/Computing/domain.json");
+ await open("Example/Atlas","domain-maps:Domains/Computing.json");
  await has(page.locator("#detail h2").first(),"Computing");
  await page.locator("#detail .atlas-outline-link").filter({hasText:"ARM"}).click();
  await has(page.locator("#detail h2").first(),"ARM");
@@ -80,6 +89,6 @@ try{
  await has(page.locator("#detail h2").first(),"Computing");
  await page.locator("#detail .kami-branch>summary").filter({hasText:"Manual"}).click();
  await has(page.locator(".reader-resource"),"A linked resource is readable");
- console.log("Flat catalog, alias, child navigation, history, linked JSON, quality warning and sandboxed simulation passed.");
+ console.log("Flat catalog, canonical child navigation, history, linked JSON, quality warning and sandboxed simulation passed.");
  assert.deepEqual(errors,[],"Unexpected browser errors");
 }catch(error){console.error("Viewer status:",await page.locator("#status").textContent().catch(()=>""),"Browser errors:",errors,"URL:",page.url());throw error}finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
