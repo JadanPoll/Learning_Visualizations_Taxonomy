@@ -12,7 +12,7 @@ const context=await browser.newContext({viewport:{width:768,height:1024}});
 const page=await context.newPage(),errors=[];
 page.on("pageerror",e=>errors.push(e.message));
 const visible=async selector=>page.locator(selector).first().waitFor({state:"visible",timeout:20000});
-const has=async(locator,text)=>{await locator.waitFor({state:"visible"});assert((await locator.textContent()).includes(text),text+" absent");};
+const has=async(locator,text)=>{await locator.filter({hasText:text}).waitFor({state:"visible",timeout:20000});assert((await locator.textContent()).includes(text),text+" absent");};
 const open=async(repo,view,extra={})=>page.goto(base+"?"+new URLSearchParams({repo:"https://github.com/"+repo,view,...extra}));
 try{
  // Read real public knowledge, not a copy of what the viewer already expects.
@@ -66,6 +66,17 @@ try{
  await has(simulation.locator("#p"),"20");
  await simulation.locator("#end").click();await has(simulation.locator("#a"),"20");
  console.log("Real REA direct record and interactive simulation passed.");
+ await page.locator("#reader-open").click();
+ const imported={format:"knowledge-tree-reader-state",version:1,entries:[{origin:{type:"github",repo:"JadanPoll/FKEN.REA_CaseStudies",branch:"main",file:"Software/Claude/investigation.json",view_id:"claude",title:"Claude"},node_id:"REA-C-scroll",label:"Mobile scroll continuity",node_kind:"question",context:["Mobile scroll continuity"],description:"",source_url:"https://github.com/JadanPoll/FKEN.REA_CaseStudies/blob/main/Software/Claude/investigation.json",interested:true,note:"Migration smoke note",updated_at:new Date().toISOString()}]};
+ page.once("dialog",dialog=>dialog.accept());
+ await page.locator("#reader-file").setInputFiles({name:"migration.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(imported))});
+ await has(page.locator("#reader-message"),"Imported 1 records");
+ await has(page.locator("#reader-list"),"Migration smoke note");
+ assert.equal(await page.locator("#reader-list .reader-entry").count(),1);
+ await page.locator("#reader-list .reader-entry button").filter({hasText:"Open"}).click();
+ await has(page.locator("#detail h2").first(),"Mobile scroll continuity");
+ assert.equal(await page.locator("#detail .reader-star").first().getAttribute("aria-pressed"),"true");
+ console.log("Canonical import replaces old collection and reopens a real saved record.");
  // A realistic flat-shelf fixture exercises the private FKEN schema without publishing its data.
  const manifest={library:[{id:"domain-maps",title:"Domain",glob:"Domains/*.json"}],paths:["Domains/Computing.json","Domains/CPU.ARM.json"],home:{title:"Test collection"}};
  const records={"rsm-view.json":manifest,"Domains/Computing.json":{name:"Computing",children:["Domains/CPU.ARM.json"],questions:[{question:"What is a register?",answer:"A storage location visible to instructions."}],resources:[{name:"Manual",url:"Resources/Manual.json"}]},"Domains/CPU.ARM.json":{name:"ARM",questions:[{question:"How does a branch change execution?",answer:"A branch changes the program counter."},{question:"Run a counter",answer:"Observe the increment.",htmlet:{title:"Counter simulation",html:"<button id='counter' onclick='this.textContent=Number(this.textContent)+1'>0</button>"}}],domainlets:["Open research lead"]},"Resources/Manual.json":{name:"Manual",description:"A linked resource is readable without a separate inspector."}};
