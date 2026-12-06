@@ -5,3 +5,11 @@ Now with that do I rapidly see what an expert seeing, hear what an expert hears 
 The ui should evoke what the neural activation pattern reverse engineered would look like. see the general big picture idea of the glossary part of this for an exemplary example 
 https://github.com/JadanPoll/Frontier.Intelligence_OS/blob/main/GitHub-Pocket.user.js
 This applies to ui and learning principles
+
+
+
+UI principle
+Also just so you know our subtractive principle is generally 
+a. Is these easy and obvious to explain in a live demo. In a live demo is it obvious to the audience what things generally do without me saying anything 
+b. After a month of use what would I actually likely use freuqnextly, after a year of disuse what would I likely forget how which piece actually works or is relevant,
+c. Are some things better off being toggles, icons or/and deserve to be accented
