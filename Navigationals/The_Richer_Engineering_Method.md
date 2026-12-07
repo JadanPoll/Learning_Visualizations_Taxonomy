@@ -202,7 +202,9 @@ If you do want to use these extended reasonings, much of the "assigning scores a
 
 
 
-On Redteaming: the general idea of red teaming is having an experiment or experiment matrix that allows you to determine what features most explain the results and then deliberating running experiments against that null hypothesis. This applies especially when doing feature engineering. You want to move your proposed hypothesis increasingly from apparent correlation to definite correlation to apparent causation and then at the asymptotic goal, explainable causations in natural language.
+On Redteaming: the general idea of red teaming is having an experiment or experiment matrix that allows you to determine what features most explain the results and then deliberating running experiments against that null hypothesis. This applies especially when doing feature engineering. You want to move your proposed hypothesis increasingly from 1. apparent correlation to 2. definite correlation to 3. apparent causation and then at the asymptotic goal, 4. explainable causations in natural language. 
+
+The resultant natural language statements in this case should asymptotically read like this: Assuming the black box or down stream algorithm does A, B,C… because the input Y does or contains D, E, F…, the predicted result would be Z because (and this is the asymptotic goal) the blackbox substrate F can approximately be factories into decision matrix of A,B,C… such that F(D,E,F)->Z… and the reason why the variables A,B,C and D,E,F are good effective descriptions are because the mapping between them resulting in Z can be explain in natural language reasoning by explanations G,H,I… (that is, does the hypothesis and cause and effect even make sense or is it within the reasonable domain of validity(guarding against overly synthetic inputs that don’t represent real cases). in other words you should be able to take a taxonomy or profile of real cases and factories them into input features D,E,F.
 ### [REM-06.02] Dynamic features: adapting hypotheses from partial observations
 
 The above deals with static feature engineering, i have an extension:
