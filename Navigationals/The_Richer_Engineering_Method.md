@@ -200,6 +200,9 @@ as well as crossing or better partial ranking(when considering the representatio
  $\frac{\text{(benefits of success x success rate)}}{\text{(objective cost of failure) x (nuisance or irritability of failure : the pschological aspect) x (realistically perceived failure rate)}}$  . something that might be rare might be unusually pschologiclaly painful when it occurs so you should be careful when using that feature.
 If you do want to use these extended reasonings, much of the "assigning scores and ranks" can be drastically simplified by simply considering the marginal additivity. what do i marginally gain if a care about this next feature or this extended consideration  of it. After all we are engineers, not mathematicians. happy feature engineering
 
+
+
+Redteaming: the general idea of red teaming is having an experiment or experiment matrix that allows you to determine what features most explain the results and then deliberating running experiments against that null hypothesis. This applies especially when doing feature engineering. You want to move your proposed hypothesis increasingly from apparent correlation to definite correlation to apparent causation and then at the asymptotic goal, explainable causations in natural language.
 ### [REM-06.02] Dynamic features: adapting hypotheses from partial observations
 
 The above deals with static feature engineering, i have an extension:
