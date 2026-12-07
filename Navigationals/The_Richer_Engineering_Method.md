@@ -202,7 +202,7 @@ If you do want to use these extended reasonings, much of the "assigning scores a
 
 
 
-Redteaming: the general idea of red teaming is having an experiment or experiment matrix that allows you to determine what features most explain the results and then deliberating running experiments against that null hypothesis. This applies especially when doing feature engineering. You want to move your proposed hypothesis increasingly from apparent correlation to definite correlation to apparent causation and then at the asymptotic goal, explainable causations in natural language.
+On Redteaming: the general idea of red teaming is having an experiment or experiment matrix that allows you to determine what features most explain the results and then deliberating running experiments against that null hypothesis. This applies especially when doing feature engineering. You want to move your proposed hypothesis increasingly from apparent correlation to definite correlation to apparent causation and then at the asymptotic goal, explainable causations in natural language.
 ### [REM-06.02] Dynamic features: adapting hypotheses from partial observations
 
 The above deals with static feature engineering, i have an extension:
