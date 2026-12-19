@@ -8,7 +8,7 @@ This applies to ui and learning principles
 
 
 
-UI principle
+## UI principles. 
 The subtractive principle is generally 
 a. Is these easy and obvious to explain in a live demo. In a live demo is it obvious to the audience what things generally do without me saying anything 
 b. After a month of use what would I actually likely use freuqnextly, after a year of disuse what would I likely forget how which piece actually works or is relevant,
