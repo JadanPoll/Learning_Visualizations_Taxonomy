@@ -20,7 +20,7 @@ d. Are some things better off being toggles, icons or/and deserve to be accented
 
 
 Make sure you choose substantial improvements rather fhan just fixing or adding minor bookeeping stuff on every pass. Do not waste credits on tests. 
-Do not waste credits creating or writing documents no one ever reads. Do not waste credits rereadings states of the project you should already know about.
+Do not waste credits creating or writing documents no one ever reads. Do not waste credits rereadings states of the project you should already know about. If you have to run tests it means you wrote badly factored code such that its not obvious how things work or if something should work, especially if a new LLM chat had to continue working on it. This is not an excuse to litter the code with comments, the key point is how you structure and factor the code.
 
 ## Redteaming
 Redteaming: the general idea of red teaming is having an experiment or experiment matrix that allows you to determine what features most explain the results and then deliberating running experiments against that null hypothesis. This applies especially when doing feature engineering. You want to move your proposed hypothesis increasingly from 1. apparent correlation to 2. definite correlation to 3. apparent causation and then at the asymptotic goal, 4. explainable causations in natural language.
