@@ -19,7 +19,8 @@ c. After a month of use what would I actually likely use freuqnextly, after a ye
 d. Are some things better off being toggles, icons or/and deserve to be accented
 
 
-Make sure you choose substantial improvements rather fhan just fixing or adding minor bookeeping stuff on every pass. Do not waste credits on tests. 
+Identify subbstantial improvements you can make Make sure you choose substantial improvements rather fhan just fixing or adding minor bookeeping stuff on every pass.
+Do not waste credits on tests. 
 Do not waste credits creating or writing documents no one ever reads. Do not waste credits rereadings states of the project you should already know about. If you have to run tests it means you wrote badly factored code such that its not obvious how things work or if something should work, especially if a new LLM chat had to continue working on it. This is not an excuse to litter the code with comments, the key point is how you structure and factor the code.
 
 ## Redteaming
