@@ -19,6 +19,9 @@ c. After a month of use what would I actually likely use freuqnextly, after a ye
 d. Are some things better off being toggles, icons or/and deserve to be accented
 
 
+Make sure you choose substantial improvements rather fhan just fixing or adding minor bookeeping stuff on every pass. Do not waste credits on tests. 
+Do not waste credits creating or writing dicuments no one ever reads.
+
 ## Redteaming
 Redteaming: the general idea of red teaming is having an experiment or experiment matrix that allows you to determine what features most explain the results and then deliberating running experiments against that null hypothesis. This applies especially when doing feature engineering. You want to move your proposed hypothesis increasingly from 1. apparent correlation to 2. definite correlation to 3. apparent causation and then at the asymptotic goal, 4. explainable causations in natural language.
 
