@@ -16,7 +16,7 @@ UI principles:
 a. Be very subtractive and extremely minimalistic(in the effeciency kind of sense) 
 b. Is these easy and obvious to explain in a live demo. In a live demo is it obvious to the audience what things generally do without me saying anything 
 c. After a month of use what would I actually likely use freuqnextly, after a year of disuse what would I likely forget how which piece actually works or is relevant,
-d. Are some things better off being toggles, icons or/and deserve to be accented. 
+d. Are some things better off being toggles, icons or/and deserve to be accented. Figure out and identify ways to drastically reduce the marginal unearned space of every ui element and text and button. Take the directional move buttons for example. A directional tap pad would be far more economical and kid friendly than straight up text buttons for each of “left”,”right”, “up”,”down” . There are many other problems like this where the marginal additionsl functionality of a button in a button class is completely not justified by the additional soace it takes whereas a symbolic custom ui element to represent the entire ui functionality class would be much more economical
 
 Given these principles, identify the unnecessary bloat
 
