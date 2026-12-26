@@ -16,8 +16,9 @@ UI principles:
 a. Be very subtractive and extremely minimalistic(in the effeciency kind of sense) 
 b. Is these easy and obvious to explain in a live demo. In a live demo is it obvious to the audience what things generally do without me saying anything 
 c. After a month of use what would I actually likely use freuqnextly, after a year of disuse what would I likely forget how which piece actually works or is relevant,
-d. Are some things better off being toggles, icons or/and deserve to be accented
+d. Are some things better off being toggles, icons or/and deserve to be accented. 
 
+Given these principles, identify the unnecessary bloat
 
 Identify subbstantial improvements you can make Make sure you choose substantial improvements rather fhan just fixing or adding minor bookeeping stuff on every pass.
 Do not waste credits on tests. 
